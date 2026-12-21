@@ -97,8 +97,9 @@ class ScreenshotTest {
 
         rule.onNodeWithTag("toggle_view").performClick()
         rule.waitForTag("file_list")
-        rule.pressBack() // DCIM
-        rule.pressBack() // Internal storage
+        rule.pressBack() // Home: the camera folder was opened from Recent files
+        rule.waitForTag("home")
+        rule.tapOnHome("volume:Internal storage")
         openInList("Documents")
         rule.waitForTag("paste_here")
         shot("06-paste")

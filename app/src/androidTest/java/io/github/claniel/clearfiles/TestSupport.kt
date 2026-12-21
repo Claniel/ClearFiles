@@ -93,11 +93,29 @@ fun ComposeTestRule.scrollListTo(name: String, timeoutMs: Long = 15_000) {
     onNode(hasTestTag("file_list")).performScrollToNode(hasTestTag("file:$name"))
 }
 
+/**
+ * Taps a storage card or shortcut on the home screen once it has stopped moving. Recent files load
+ * a moment after the screen shows and push the cards below them down, so a tap sent straight away
+ * can land on whatever has just slid under it.
+ */
+fun ComposeTestRule.tapOnHome(tag: String) {
+    waitForTag("home")
+    waitForTag(tag)
+    var last = onNode(hasTestTag(tag)).fetchSemanticsNode().boundsInRoot
+    var still = 0
+    waitFor(10_000, "$tag to stop moving") {
+        val now = onNode(hasTestTag(tag)).fetchSemanticsNode().boundsInRoot
+        still = if (now == last) still + 1 else 0
+        last = now
+        still >= 8
+    }
+    onNode(hasTestTag(tag)).performClick()
+}
+
 /** From the home screen into Downloads, then into [folder] there. */
 fun ComposeTestRule.openFolderInDownloads(folder: String, thenWaitFor: String) {
-    waitForTag("home")
-    onNode(hasTestTag("shortcut:Downloads")).performClick()
-    waitForTag("file:$folder")
+    tapOnHome("shortcut:Downloads")
+    scrollListTo(folder)
     onNode(hasTestTag("file:$folder")).performClick()
     waitForTag(thenWaitFor)
 }

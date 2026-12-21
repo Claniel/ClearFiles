@@ -62,14 +62,14 @@ class BackNavigationTest {
 
     @Test fun backFromPicturesShortcutGoesHome() {
         rule.waitForTag("home")
-        rule.onNodeWithTag("shortcut:Pictures").performClick()
+        rule.tapOnHome("shortcut:Pictures")
         waitForFolder("Pictures")
         backToHome()
     }
 
     @Test fun backArrowInTheToolbarAlsoGoesHome() {
         rule.waitForTag("home")
-        rule.onNodeWithTag("shortcut:Pictures").performClick()
+        rule.tapOnHome("shortcut:Pictures")
         waitForFolder("Pictures")
         rule.onNodeWithContentDescription("Back").performClick()
         rule.waitForTag("home")
@@ -77,14 +77,14 @@ class BackNavigationTest {
 
     @Test fun backFromCameraShortcutGoesHome() {
         rule.waitForTag("home")
-        rule.onNodeWithTag("shortcut:Camera").performClick()
+        rule.tapOnHome("shortcut:Camera")
         waitForFolder("Camera")
         backToHome()
     }
 
     @Test fun backFromStorageCardGoesHome() {
         rule.waitForTag("home")
-        rule.onNodeWithTag("volume:Internal storage").performClick()
+        rule.tapOnHome("volume:Internal storage")
         waitForFolder("Internal storage")
         backToHome()
     }

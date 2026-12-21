@@ -68,7 +68,7 @@ class HomeAndFoldersTest {
     @Test fun androidDataExplainsWhyItCantBeOpened() {
         assumeTrue("Android 10 and older still allow it", Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         rule.waitForTag("home")
-        rule.onNodeWithTag("volume:Internal storage").performClick()
+        rule.tapOnHome("volume:Internal storage")
         rule.scrollListTo("Android")
         rule.onNodeWithTag("file:Android").performClick()
         rule.waitForTag("file:data")

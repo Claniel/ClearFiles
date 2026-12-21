@@ -58,7 +58,7 @@ These are real screenshots of the app, taken automatically by the [Emulator work
 - Internal storage, SD cards and USB drives, each with a used and free space bar
 - Recent files on the home screen: the newest photos, videos, music, documents and downloads from the last week. Tap to open, long press for the usual actions or "Show in folder"
 - Quick access to Downloads, Camera, Pictures, Documents, Music and Movies
-- Breadcrumbs to jump to any parent folder; the back button goes up one folder
+- Breadcrumbs to jump to any parent folder; back always returns to where you came from (Home after a shortcut)
 - List or grid view, with photo and video thumbnails
 - Sort by name, date, size or type; folders first; show or hide hidden files
 - Pull to refresh, and your view settings are remembered

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.1 (2026-12-21)
+
+- Back now returns to where you came from, for example Home after opening a shortcut. This works for the system back button and gesture and for the arrow in the top bar, also after a breadcrumb jump and when coming back from a folder found in search. Breadcrumbs still go to the real parent folder.
+
 ## 0.2.0 (2026-12-21)
 
 - Long copies, moves and ZIP jobs keep going when you leave the app or swipe it away. A notification shows the progress and has a Cancel button. On Android 13 and newer the app asks once for permission to show it; if you say no, jobs still run.

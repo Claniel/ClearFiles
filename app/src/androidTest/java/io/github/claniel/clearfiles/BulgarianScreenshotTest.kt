@@ -65,7 +65,7 @@ class BulgarianScreenshotTest {
         rule.waitForTag("home")
         shot("bg-01-home")
 
-        rule.onNodeWithTag("shortcut:Камера").performClick()
+        rule.tapOnHome("shortcut:Камера")
         rule.waitForTag("file:IMG_20261214_103012.jpg")
         rule.onNodeWithTag("file:IMG_20261215_181544.jpg").performTouchInput { longClick() }
         rule.onNodeWithTag("file:IMG_20261219_201107.jpg").performClick()
