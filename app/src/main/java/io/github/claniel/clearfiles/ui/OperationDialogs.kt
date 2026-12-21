@@ -193,11 +193,15 @@ private fun ConflictDialog(request: ConflictRequest, onCancel: () -> Unit) {
 @Composable
 private fun Describe(label: String, file: File, context: Context, locale: java.util.Locale) {
     val text = remember(file.path) {
-        val date = DateUtils.formatDateTime(context, file.lastModified(), DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME)
+        val date = DateUtils.formatDateTime(
+            context,
+            file.lastModified(),
+            DateUtils.FORMAT_SHOW_DATE or DateUtils.FORMAT_SHOW_TIME or DateUtils.FORMAT_ABBREV_ALL,
+        )
         if (file.isDirectory) date else formatSize(file.length(), locale) + "  ·  " + date
     }
     Row(Modifier.padding(vertical = 2.dp)) {
-        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(88.dp))
+        Text(label, style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(76.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

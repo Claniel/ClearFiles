@@ -178,11 +178,16 @@ fun InfoDialog(item: FileItem, onDismiss: () -> Unit) {
     val size = sizeInfo
     val sizeText = when {
         size == null -> stringResource(R.string.info_calculating)
+        item.isDirectory && size.folders <= 1 -> stringResource(
+            R.string.info_folder_size_files,
+            formatSize(size.bytes, locale),
+            pluralStringResource(R.plurals.file_count, size.files, size.files),
+        )
         item.isDirectory -> stringResource(
             R.string.info_folder_size,
             formatSize(size.bytes, locale),
             pluralStringResource(R.plurals.file_count, size.files, size.files),
-            pluralStringResource(R.plurals.folder_count, (size.folders - 1).coerceAtLeast(0), (size.folders - 1).coerceAtLeast(0)),
+            pluralStringResource(R.plurals.folder_count, size.folders - 1, size.folders - 1),
         )
         else -> pluralStringResource(R.plurals.info_file_size, if (size.bytes == 1L) 1 else 2, formatSize(size.bytes, locale), size.bytes)
     }

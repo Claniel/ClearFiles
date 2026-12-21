@@ -106,6 +106,7 @@
     <string name="info_path">Location</string>
     <string name="info_calculating">Calculating…</string>
     <string name="info_folder_size">%1$s in %2$s and %3$s</string>
+    <string name="info_folder_size_files">%1$s in %2$s</string>
 
     <!-- Copy, move, delete -->
     <string name="progress_counting">Counting files…</string>
