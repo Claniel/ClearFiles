@@ -4,12 +4,17 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
 import android.graphics.pdf.PdfRenderer
+import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.util.LruCache
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
@@ -20,6 +25,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -27,33 +36,49 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.ReportProblem
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.annotation.RequiresApi
 import androidx.core.graphics.createBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -76,11 +101,26 @@ import java.io.Closeable
 import java.io.File
 import java.io.IOException
 
-/** An open PDF. Android's PdfRenderer can only work on one page at a time, hence the lock. */
-class PdfDocument(file: File) : Closeable {
+/** Android 15 added passwords to PdfRenderer. A wrong password throws SecurityException. */
+@RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+private fun openWithPassword(fd: ParcelFileDescriptor, password: String): PdfRenderer =
+    PdfRenderer(fd, PdfRenderer.LoadParams.Builder().setPassword(password).build())
+
+/** True when this Android version can open PDFs that have a password. */
+val canOpenProtectedPdfs: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+
+/**
+ * An open PDF. Android's PdfRenderer can only work on one page at a time, hence the lock.
+ * [password] is only used on Android 15 and newer, and only kept in memory.
+ */
+class PdfDocument(file: File, password: String? = null) : Closeable {
     private val fd = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
     private val renderer = try {
-        PdfRenderer(fd)
+        if (password != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            openWithPassword(fd, password)
+        } else {
+            PdfRenderer(fd)
+        }
     } catch (e: Exception) {
         fd.close()
         throw e
@@ -127,7 +167,9 @@ class PdfDocument(file: File) : Closeable {
 
 sealed interface PdfState {
     data object Loading : PdfState
-    data object Locked : PdfState
+
+    /** Needs a password. [wrongPassword] is true after a password that did not work. */
+    data class Locked(val wrongPassword: Boolean = false) : PdfState
     data object Broken : PdfState
     data class Ready(val doc: PdfDocument) : PdfState
 }
@@ -138,12 +180,23 @@ class PdfViewerViewModel(application: Application, handle: SavedStateHandle) : A
     val state: StateFlow<PdfState> = _state.asStateFlow()
 
     init {
+        open(null)
+    }
+
+    /** Tries the typed password (Android 15 and newer). */
+    fun unlock(password: String) {
+        if (_state.value !is PdfState.Locked) return
+        _state.value = PdfState.Loading
+        open(password)
+    }
+
+    private fun open(password: String?) {
         viewModelScope.launch {
             _state.value = withContext(Dispatchers.IO) {
                 try {
-                    PdfState.Ready(PdfDocument(file))
+                    PdfState.Ready(PdfDocument(file, password))
                 } catch (_: SecurityException) {
-                    PdfState.Locked
+                    PdfState.Locked(wrongPassword = password != null)
                 } catch (_: IOException) {
                     PdfState.Broken
                 } catch (_: RuntimeException) {
@@ -186,11 +239,19 @@ fun PdfViewerScreen(onBack: () -> Unit, vm: PdfViewerViewModel = viewModel()) {
         Box(Modifier.fillMaxSize().padding(top = padding.calculateTopPadding()).testTag("pdf_viewer")) {
             when (val s = state) {
                 PdfState.Loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-                PdfState.Locked -> ProblemWithOpenWith(
-                    Icons.Outlined.Lock,
-                    stringResource(R.string.pdf_locked_title),
-                    stringResource(R.string.pdf_locked_body),
-                ) { FileOpener.openWith(context, vm.file, chooser = true) }
+                is PdfState.Locked -> if (canOpenProtectedPdfs) {
+                    PasswordPrompt(
+                        wrongPassword = s.wrongPassword,
+                        onUnlock = vm::unlock,
+                        onOpenWith = { FileOpener.openWith(context, vm.file, chooser = true) },
+                    )
+                } else {
+                    ProblemWithOpenWith(
+                        Icons.Outlined.Lock,
+                        stringResource(R.string.pdf_locked_title),
+                        stringResource(R.string.pdf_locked_old_android),
+                    ) { FileOpener.openWith(context, vm.file, chooser = true) }
+                }
                 PdfState.Broken -> ProblemWithOpenWith(
                     Icons.Outlined.ReportProblem,
                     stringResource(R.string.pdf_broken_title),
@@ -275,5 +336,71 @@ fun ProblemWithOpenWith(icon: androidx.compose.ui.graphics.vector.ImageVector, t
             onClick = onOpenWith,
             modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp),
         ) { Text(stringResource(R.string.action_open_with)) }
+    }
+}
+
+@Composable
+private fun PasswordPrompt(wrongPassword: Boolean, onUnlock: (String) -> Unit, onOpenWith: () -> Unit) {
+    var password by rememberSaveable { mutableStateOf("") }
+    var visible by rememberSaveable { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    fun submit() {
+        if (password.isNotEmpty()) onUnlock(password)
+    }
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .imePadding()
+            .padding(horizontal = 32.dp, vertical = 48.dp)
+            .testTag("pdf_password"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            Icons.Outlined.Lock,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(56.dp),
+        )
+        Spacer(Modifier.height(16.dp))
+        Text(stringResource(R.string.pdf_locked_title), style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+        Spacer(Modifier.height(8.dp))
+        Text(
+            stringResource(R.string.pdf_password_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(24.dp))
+        OutlinedTextField(
+            value = password,
+            onValueChange = { password = it },
+            singleLine = true,
+            label = { Text(stringResource(R.string.pdf_password_label)) },
+            isError = wrongPassword,
+            supportingText = { if (wrongPassword) Text(stringResource(R.string.pdf_password_wrong)) },
+            visualTransformation = if (visible) VisualTransformation.None else PasswordVisualTransformation(),
+            trailingIcon = {
+                IconButton(onClick = { visible = !visible }) {
+                    Icon(
+                        if (visible) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
+                        contentDescription = stringResource(if (visible) R.string.pdf_password_hide else R.string.pdf_password_show),
+                    )
+                }
+            },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { submit() }),
+            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("pdf_password_field"),
+        )
+        Spacer(Modifier.height(16.dp))
+        Button(
+            onClick = ::submit,
+            enabled = password.isNotEmpty(),
+            modifier = Modifier.fillMaxWidth().testTag("pdf_password_open"),
+        ) { Text(stringResource(R.string.action_open)) }
+        TextButton(onClick = onOpenWith, modifier = Modifier.padding(top = 8.dp)) {
+            Text(stringResource(R.string.action_open_with))
+        }
     }
 }

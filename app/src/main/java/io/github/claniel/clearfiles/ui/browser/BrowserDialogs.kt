@@ -12,7 +12,13 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FolderZip
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -41,8 +47,10 @@ import io.github.claniel.clearfiles.ui.components.currentLocale
 import io.github.claniel.clearfiles.core.FileItem
 import io.github.claniel.clearfiles.core.FileKind
 import io.github.claniel.clearfiles.core.NameProblem
+import io.github.claniel.clearfiles.core.NameResult
 import io.github.claniel.clearfiles.core.NameRules
 import io.github.claniel.clearfiles.core.SizeInfo
+import io.github.claniel.clearfiles.core.archiveFolderName
 import io.github.claniel.clearfiles.core.formatSize
 import io.github.claniel.clearfiles.core.measure
 import io.github.claniel.clearfiles.data.FileOpener
@@ -227,4 +235,43 @@ private fun InfoRow(label: String, value: String) {
         Spacer(Modifier.height(2.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium)
     }
+}
+
+/** Shown when a ZIP file is tapped: extract it, or hand it to another app. */
+@Composable
+fun ZipChoiceDialog(
+    item: FileItem,
+    onExtractHere: () -> Unit,
+    onExtractToFolder: () -> Unit,
+    onOpenWith: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val folder = remember(item.path) { archiveFolderName(item.file) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        icon = { Icon(Icons.Outlined.FolderZip, contentDescription = null) },
+        title = { Text(item.name) },
+        text = {
+            Column(Modifier.testTag("zip_dialog")) {
+                Text(stringResource(R.string.zip_dialog_body))
+                Spacer(Modifier.height(16.dp))
+                Button(
+                    onClick = onExtractToFolder,
+                    modifier = Modifier.fillMaxWidth().testTag("zip_extract_folder"),
+                ) { Text(stringResource(R.string.action_extract_to_named, folder), maxLines = 1) }
+                Spacer(Modifier.height(8.dp))
+                FilledTonalButton(
+                    onClick = onExtractHere,
+                    modifier = Modifier.fillMaxWidth().testTag("zip_extract_here"),
+                ) { Text(stringResource(R.string.action_extract_here)) }
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(
+                    onClick = onOpenWith,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(stringResource(R.string.action_open_with)) }
+            }
+        },
+        confirmButton = {},
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
 }

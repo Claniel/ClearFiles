@@ -140,7 +140,6 @@
     <string name="viewer_position">%1$d of %2$d</string>
     <string name="pdf_page_of">Page %1$d of %2$d</string>
     <string name="pdf_locked_title">This PDF has a password</string>
-    <string name="pdf_locked_body">The built in viewer can\'t open protected PDFs. Try another app.</string>
     <string name="pdf_broken_title">Can\'t show this PDF</string>
     <string name="pdf_broken_body">The file may be damaged or use features the built in viewer doesn\'t support.</string>
     <string name="text_truncated">Showing the first 1 MB. Use Open with to see the whole file.</string>
@@ -212,5 +211,54 @@
     <plurals name="result_failed">
         <item quantity="one">%1$d failed: %2$s.</item>
         <item quantity="other">%1$d failed: %2$s.</item>
+    </plurals>
+
+    <!-- 0.2.0: recent files, ZIP, background jobs, PDF passwords, private folders -->
+    <string name="section_recent">Recent files</string>
+    <string name="recent_pick_folder">Open the folder you want, then tap Paste here.</string>
+    <string name="action_open">Open</string>
+    <string name="action_show_in_folder">Show in folder</string>
+    <string name="action_extract_here">Extract here</string>
+    <string name="action_extract_to_folder">Extract to folder</string>
+    <string name="action_extract_to_named">Extract to \"%1$s\"</string>
+    <string name="action_compress">Compress</string>
+    <string name="restricted_title">Android keeps this folder private</string>
+    <string name="restricted_body">Since Android 11, only the app that owns a folder in Android/data or Android/obb can look inside it. No file manager can open these folders, Clear Files included. To see or clear that data, go to Settings, Apps, pick the app, then Storage.</string>
+    <string name="zip_dialog_body">This is a ZIP archive. Unpack it here, or open it in another app.</string>
+    <string name="zip_default_name">Archive</string>
+    <string name="dialog_compress_title">Compress to ZIP</string>
+    <string name="result_compressed">Created %1$s.</string>
+    <string name="result_extracted_to">Extracted to \"%1$s\".</string>
+    <string name="result_extract_stopped">Extract stopped.</string>
+    <string name="result_compress_stopped">Compress stopped. No ZIP file was made.</string>
+    <string name="zip_unsafe">This ZIP file tries to put files outside the folder it unpacks into, a trick used by harmful archives. Nothing was extracted.</string>
+    <string name="zip_too_big">This ZIP file would unpack to far too much data (over 16 GB, or a thousand times its own size), like an archive bomb. Nothing was extracted.</string>
+    <string name="zip_too_many">This ZIP file has more than 50,000 entries, which is more than Clear Files unpacks. Nothing was extracted.</string>
+    <string name="zip_broken">This isn\'t a ZIP file, or it is damaged.</string>
+    <string name="zip_encrypted">This ZIP file is protected with a password, which Clear Files can\'t open yet. Try another app.</string>
+    <string name="zip_no_space">There is not enough free space.</string>
+    <string name="zip_read_failed">Some files couldn\'t be read.</string>
+    <string name="zip_write_failed">Couldn\'t write here. The storage may be read only.</string>
+    <string name="notification_channel">File operations</string>
+    <string name="notification_channel_description">Progress of copies, moves and ZIP jobs, with a Cancel button.</string>
+    <string name="notification_working">Working…</string>
+    <string name="notification_conflict">A file with the same name is already there. Open Clear Files to choose.</string>
+    <string name="pdf_locked_old_android">Android versions before 15 can\'t open PDFs that have a password in the built in viewer. Open it in another app instead.</string>
+    <string name="pdf_password_body">Type the password to open it. It is only used for this file and never saved.</string>
+    <string name="pdf_password_label">Password</string>
+    <string name="pdf_password_wrong">Wrong password. Try again.</string>
+    <string name="pdf_password_show">Show password</string>
+    <string name="pdf_password_hide">Hide password</string>
+    <plurals name="extracting_items">
+        <item quantity="one">Extracting %d archive</item>
+        <item quantity="other">Extracting %d archives</item>
+    </plurals>
+    <plurals name="compressing_items">
+        <item quantity="one">Compressing %d item</item>
+        <item quantity="other">Compressing %d items</item>
+    </plurals>
+    <plurals name="result_extracted">
+        <item quantity="one">Extracted %d item.</item>
+        <item quantity="other">Extracted %d items.</item>
     </plurals>
 </resources>

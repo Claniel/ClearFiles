@@ -20,13 +20,9 @@ if [ "$api" -ge 31 ]; then
   # Sample files for the walkthrough, and a teal system color so the dynamic theme matches the icon.
   ./scripts/push-samples.sh
   adb shell "settings put secure theme_customization_overlay_packages '{\"android.theme.customization.system_palette\":\"1B8A8F\",\"android.theme.customization.theme_style\":\"TONAL_SPOT\",\"android.theme.customization.color_source\":\"preset\"}'"
-  # A tidy status bar for the screenshots.
+  # The screenshot test puts the status bar in demo mode itself, right before the first picture:
+  # the theme change above restarts parts of the system UI, which would drop it again.
   adb shell settings put global sysui_demo_allowed 1
-  adb shell am broadcast -a com.android.systemui.demo -e command enter >/dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command clock -e hhmm 0941 >/dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide >/dev/null
-  adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
 fi
 
 # Let the system settle (media scan, theme change), then clear anything left on screen.

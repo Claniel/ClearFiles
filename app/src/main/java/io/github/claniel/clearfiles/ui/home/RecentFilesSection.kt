@@ -1,0 +1,143 @@
+package io.github.claniel.clearfiles.ui.home
+
+import android.app.Application
+import android.text.format.DateUtils
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import io.github.claniel.clearfiles.app
+import io.github.claniel.clearfiles.core.FileItem
+import io.github.claniel.clearfiles.data.RecentFiles
+import io.github.claniel.clearfiles.ui.browser.ItemAction
+import io.github.claniel.clearfiles.ui.browser.ItemActionsMenu
+import io.github.claniel.clearfiles.ui.components.FileThumbnail
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Keeps the list of recent files for the home screen up to date. */
+class HomeViewModel(application: Application) : AndroidViewModel(application) {
+    private val _recent = MutableStateFlow<List<FileItem>>(emptyList())
+    val recent: StateFlow<List<FileItem>> = _recent.asStateFlow()
+
+    private val store = application.app.settings
+    private val operations = application.app.operations
+    private var job: Job? = null
+
+    init {
+        viewModelScope.launch {
+            // Reload when the hidden files setting flips or our own jobs change files.
+            combine(store.settings.map { it.showHidden }.distinctUntilChanged(), operations.changes) { hidden, _ -> hidden }
+                .collect { refresh() }
+        }
+    }
+
+    fun refresh() {
+        job?.cancel()
+        val showHidden = store.settings.value.showHidden
+        job = viewModelScope.launch {
+            _recent.value = withContext(Dispatchers.IO) { RecentFiles.load(getApplication(), showHidden) }
+        }
+    }
+}
+
+/** A row of cards for the newest files: tap opens, long press shows the usual actions. */
+@Composable
+fun RecentFilesRow(
+    items: List<FileItem>,
+    onOpen: (FileItem) -> Unit,
+    onAction: (FileItem, ItemAction) -> Unit,
+) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(horizontal = 0.dp),
+        modifier = Modifier.fillMaxWidth().testTag("recent_files"),
+    ) {
+        items(items, key = { it.path }) { item -> RecentCard(item, onOpen, onAction) }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun RecentCard(item: FileItem, onOpen: (FileItem) -> Unit, onAction: (FileItem, ItemAction) -> Unit) {
+    var menu by remember { mutableStateOf(false) }
+    val age = remember(item.lastModified) {
+        DateUtils.getRelativeTimeSpanString(
+            item.lastModified, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE,
+        ).toString()
+    }
+    Box {
+        Surface(
+            shape = RoundedCornerShape(20.dp),
+            color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier
+                .width(128.dp)
+                .clip(RoundedCornerShape(20.dp))
+                .combinedClickable(onClick = { onOpen(item) }, onLongClick = { menu = true })
+                .testTag("recent:" + item.name),
+        ) {
+            Column(Modifier.padding(8.dp)) {
+                FileThumbnail(
+                    item,
+                    Modifier.fillMaxWidth().aspectRatio(1f),
+                    corner = 14.dp,
+                    iconSize = 40.dp,
+                )
+                Text(
+                    item.name,
+                    style = MaterialTheme.typography.labelLarge,
+                    maxLines = 1,
+                    overflow = TextOverflow.MiddleEllipsis,
+                    modifier = Modifier.padding(top = 8.dp, start = 4.dp, end = 4.dp),
+                )
+                Text(
+                    age,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 2.dp),
+                )
+            }
+        }
+        ItemActionsMenu(
+            item = item,
+            expanded = menu,
+            onDismiss = { menu = false },
+            onAction = { onAction(item, it) },
+            showInFolder = true,
+        )
+    }
+}
