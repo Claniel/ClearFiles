@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Internal storage, SD cards and USB drives all live under the file system root. -->
+    <root-path name="storage" path="." />
+</paths>

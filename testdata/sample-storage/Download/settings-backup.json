@@ -1,0 +1,15 @@
+{
+  "theme": "system",
+  "language": "en",
+  "notifications": {
+    "daily_summary": true,
+    "sound": false,
+    "quiet_hours": { "from": "22:00", "to": "07:00" }
+  },
+  "sync": {
+    "enabled": false,
+    "last_run": null
+  },
+  "recent_searches": ["invoice", "holiday photos", "*.pdf"],
+  "version": 3
+}
