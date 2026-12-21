@@ -2,12 +2,10 @@ package io.github.claniel.clearfiles
 
 import android.os.Build
 import android.os.Environment
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.performTouchInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -67,8 +65,7 @@ class HomeAndFoldersTest {
         assumeTrue("Android 10 and older still allow it", Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         rule.waitForTag("home")
         rule.onNodeWithTag("volume:Internal storage").performClick()
-        rule.waitForTag("file_list")
-        rule.onNodeWithTag("file_list").performScrollToNode(hasTestTag("file:Android"))
+        rule.scrollListTo("Android")
         rule.onNodeWithTag("file:Android").performClick()
         rule.waitForTag("file:data")
         rule.onNodeWithTag("file:data").performClick()

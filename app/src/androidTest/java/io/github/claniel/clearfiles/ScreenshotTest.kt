@@ -6,8 +6,6 @@ import android.os.Environment
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performScrollToNode
-import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -59,8 +57,7 @@ class ScreenshotTest {
     }
 
     private fun openInList(name: String) {
-        rule.waitForTag("file_list")
-        rule.onNodeWithTag("file_list").performScrollToNode(hasTestTag("file:$name"))
+        rule.scrollListTo(name)
         open(name)
     }
 
@@ -155,6 +152,8 @@ class ScreenshotTest {
         shell("cmd uimode night yes")
         Thread.sleep(1500)
         rule.activityRule.scenario.recreate()
+        // The theme change restarts parts of the system UI, which drops the demo status bar.
+        enterDemoMode()
         rule.waitForTag("file:Notes")
         shot("09-dark", settle = 2000)
         shell("cmd uimode night no")

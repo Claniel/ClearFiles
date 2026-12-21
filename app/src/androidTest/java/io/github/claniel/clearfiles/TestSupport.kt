@@ -10,6 +10,9 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.util.concurrent.CountDownLatch
@@ -75,6 +78,19 @@ fun ComposeTestRule.waitForTag(tag: String, timeoutMs: Long = 10_000) {
 /** For text that shows up after background work, such as a check on the disk. */
 fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 10_000, substring: Boolean = false) {
     waitUntil(timeoutMs) { onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
+}
+
+/**
+ * Waits until the folder list has its items (the list shows up before they are read from the
+ * disk), then scrolls to the item called [name].
+ */
+fun ComposeTestRule.scrollListTo(name: String, timeoutMs: Long = 15_000) {
+    waitUntil(timeoutMs) {
+        onAllNodes(hasTestTag("file_list")).fetchSemanticsNodes().any { node ->
+            (node.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount ?: 0) > 0
+        }
+    }
+    onNode(hasTestTag("file_list")).performScrollToNode(hasTestTag("file:$name"))
 }
 
 /** From the home screen into Downloads, then into [folder] there. */
