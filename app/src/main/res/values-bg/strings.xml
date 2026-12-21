@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Clear Files</string>
+
+    <!-- Home -->
+    <string name="section_storage">Хранилище</string>
+    <string name="section_quick">Бърз достъп</string>
+    <string name="volume_internal">Вътрешна памет</string>
+    <string name="volume_sd">SD карта</string>
+    <string name="volume_usb">USB устройство</string>
+    <string name="volume_free_of">%1$s свободни от %2$s</string>
+    <string name="volume_used">%1$s заети</string>
+    <string name="shortcut_downloads">Изтегляния</string>
+    <string name="shortcut_camera">Камера</string>
+    <string name="shortcut_pictures">Изображения</string>
+    <string name="shortcut_documents">Документи</string>
+    <string name="shortcut_music">Музика</string>
+    <string name="shortcut_movies">Филми</string>
+    <string name="privacy_note">Без реклами, без проследяване и без достъп до интернет. Файловете ви остават на телефона.</string>
+    <string name="about_title">Clear Files %1$s</string>
+    <string name="about_body">Прост файлов мениджър без реклами.\n\nClear Files няма разрешение за интернет, затова не може да показва реклами, да ви следи или да изпраща файловете ви някъде.\n\nБезплатно приложение с отворен код под лиценза GNU GPL v3.</string>
+    <string name="action_source_code">Изходен код</string>
+
+    <!-- Permission -->
+    <string name="permission_title">Позволете на Clear Files да вижда файловете ви</string>
+    <string name="permission_body_all_files">За да показва, копира и подрежда файлове във всяка папка, Android иска да включите „Разрешаване на достъп за управление на всички файлове“ за Clear Files на следващия екран.</string>
+    <string name="permission_body_legacy">За да показва, копира и подрежда файловете ви, Clear Files се нуждае от разрешение за достъп до хранилището на телефона.</string>
+    <string name="permission_point_offline">Clear Files няма достъп до интернет. Нищо не напуска телефона ви.</string>
+    <string name="permission_point_private">Без реклами, без профили, без проследяване.</string>
+    <string name="permission_point_change">Можете да изключите това по всяко време от Настройки.</string>
+    <string name="permission_button_all_files">Отвори настройката</string>
+    <string name="permission_button">Разреши достъп</string>
+    <string name="permission_button_settings">Настройки на приложението</string>
+    <string name="permission_denied">Достъпът все още е изключен. Без него Clear Files не може да показва файловете ви.</string>
+    <string name="permission_denied_blocked">Android няма да пита отново. Отворете настройките на приложението, докоснете „Разрешения“ и разрешете „Файлове и мултимедия“.</string>
+
+    <!-- Browser -->
+    <string name="folder_empty_title">Папката е празна</string>
+    <string name="folder_empty_body">Докоснете бутона с папката, за да създадете нова папка тук.</string>
+    <string name="folder_empty_paste">Докоснете „Постави тук“, за да сложите елементите в тази папка.</string>
+    <string name="folder_unreadable_title">Папката не може да се отвори</string>
+    <string name="folder_unreadable_body">Android пази тази папка само за друго приложение или тя вече не съществува.</string>
+    <string name="kind_folder">Папка</string>
+    <string name="sort_by">Подреди по</string>
+    <string name="sort_name">Име</string>
+    <string name="sort_date">Дата</string>
+    <string name="sort_size">Размер</string>
+    <string name="sort_type">Тип</string>
+    <string name="sort_z_to_a">От Я до А</string>
+    <string name="sort_newest_first">Първо най-новите</string>
+    <string name="sort_largest_first">Първо най-големите</string>
+    <string name="folders_first">Първо папките</string>
+    <string name="show_hidden">Показвай скритите файлове</string>
+    <string name="search_hint">Търсене в %1$s</string>
+    <string name="search_empty_title">Търсене в тази папка</string>
+    <string name="search_empty_body">Намира имена в тази папка и във всички папки в нея. Използвайте * и ? като заместващи знаци, например *.pdf.</string>
+    <string name="search_none_title">Нищо не е намерено</string>
+    <string name="search_none_body">Тук няма имена, които съдържат „%1$s“.</string>
+    <string name="search_limit">Показани са първите 1000 резултата. Напишете още, за да стесните търсенето.</string>
+
+    <!-- Actions -->
+    <string name="action_back">Назад</string>
+    <string name="action_cancel">Отказ</string>
+    <string name="action_close">Затвори</string>
+    <string name="action_clear">Изчисти</string>
+    <string name="action_create">Създай</string>
+    <string name="action_search">Търсене</string>
+    <string name="action_close_search">Затвори търсенето</string>
+    <string name="action_grid_view">Изглед в мрежа</string>
+    <string name="action_list_view">Изглед в списък</string>
+    <string name="action_sort_and_view">Подреждане и изглед</string>
+    <string name="action_new_folder">Нова папка</string>
+    <string name="action_select">Избери</string>
+    <string name="action_select_all">Избери всички</string>
+    <string name="action_clear_selection">Изчисти избора</string>
+    <string name="action_open_with">Отвори с</string>
+    <string name="action_share">Сподели</string>
+    <string name="action_rename">Преименувай</string>
+    <string name="action_copy">Копирай</string>
+    <string name="action_move">Премести</string>
+    <string name="action_delete">Изтрий</string>
+    <string name="action_info">Информация</string>
+    <string name="action_more">Още</string>
+    <string name="action_more_for">Още опции за %1$s</string>
+    <string name="action_paste_here">Постави тук</string>
+    <string name="action_move_here">Премести тук</string>
+    <string name="action_about">За приложението</string>
+    <string name="action_wrap_lines">Пренасяй дългите редове</string>
+
+    <!-- Dialogs -->
+    <string name="dialog_new_folder_title">Нова папка</string>
+    <string name="dialog_rename_title">Преименуване</string>
+    <string name="label_name">Име</string>
+    <string name="name_empty">Въведете име</string>
+    <string name="name_too_long">Името е твърде дълго</string>
+    <string name="name_invalid_char">Имената не може да съдържат / \\ : * ? \" &lt; &gt; |</string>
+    <string name="name_reserved">Това име не може да се използва</string>
+    <string name="name_exists">Тук вече има нещо с това име</string>
+    <string name="name_failed">Не стана. Възможно е хранилището да е само за четене.</string>
+    <string name="delete_one_title">Да се изтрие ли „%1$s“?</string>
+    <string name="delete_body">Това не може да бъде отменено.</string>
+    <string name="delete_body_folders">Папките се изтриват заедно с всичко в тях. Това не може да бъде отменено.</string>
+    <string name="info_type">Тип</string>
+    <string name="info_size">Размер</string>
+    <string name="info_dimensions">Размери</string>
+    <string name="info_modified">Последна промяна</string>
+    <string name="info_path">Местоположение</string>
+    <string name="info_calculating">Изчислява се…</string>
+    <string name="info_folder_size">%1$s в %2$s и %3$s</string>
+    <string name="info_folder_size_files">%1$s в %2$s</string>
+
+    <!-- Copy, move, delete -->
+    <string name="progress_counting">Преброяване на файловете…</string>
+    <string name="progress_bytes">%1$s от %2$s</string>
+    <string name="progress_files">%1$d от %2$d</string>
+    <string name="conflict_title">Вече съществува</string>
+    <string name="conflict_body">„%1$s“ вече е в „%2$s“. Какво да се направи?</string>
+    <string name="conflict_existing">Съществуващ</string>
+    <string name="conflict_new">Нов</string>
+    <string name="conflict_apply_all">Същото за всички</string>
+    <string name="conflict_keep_both">Запази и двата</string>
+    <string name="conflict_replace">Замени</string>
+    <string name="conflict_skip">Пропусни</string>
+    <string name="conflict_stop">Спри</string>
+    <string name="result_copy_stopped">Копирането е спряно. Вече копираните елементи са запазени.</string>
+    <string name="result_move_stopped">Преместването е спряно. Вече преместените елементи са запазени.</string>
+    <string name="result_delete_stopped">Изтриването е спряно.</string>
+    <string name="fail_into_itself">папка не може да се постави в самата себе си</string>
+    <string name="fail_not_found">вече го няма</string>
+    <string name="fail_read">не можа да се прочете</string>
+    <string name="fail_write">не можа да се запише на новото място</string>
+    <string name="fail_no_space">няма достатъчно място</string>
+    <string name="fail_delete">не можа да се премахне</string>
+    <string name="error_cannot_open">Файлът не може да се отвори</string>
+    <string name="error_no_app">Няма приложение на телефона, което да отваря този файл</string>
+    <string name="error_share_folders">Може да се споделят само файлове, не и папки</string>
+
+    <!-- Viewers -->
+    <string name="viewer_position">%1$d от %2$d</string>
+    <string name="pdf_page_of">Страница %1$d от %2$d</string>
+    <string name="pdf_locked_title">Този PDF е защитен с парола</string>
+    <string name="pdf_locked_body">Вграденият преглед не отваря защитени PDF файлове. Опитайте с друго приложение.</string>
+    <string name="pdf_broken_title">PDF файлът не може да се покаже</string>
+    <string name="pdf_broken_body">Файлът може да е повреден или да използва функции, които вграденият преглед не поддържа.</string>
+    <string name="text_truncated">Показан е първият 1 МБ. Използвайте „Отвори с“, за да видите целия файл.</string>
+    <string name="text_binary_title">Това не е текстов файл</string>
+    <string name="text_binary_body">Изглежда като двоични данни. Друго приложение може да успее да го отвори.</string>
+    <string name="text_unreadable_title">Файлът не може да се прочете</string>
+    <string name="text_unreadable_body">Може да е преместен или изтрит.</string>
+
+    <plurals name="item_count">
+        <item quantity="one">%d елемент</item>
+        <item quantity="other">%d елемента</item>
+    </plurals>
+    <plurals name="info_file_size">
+        <item quantity="one">%1$s (%2$,d байт)</item>
+        <item quantity="other">%1$s (%2$,d байта)</item>
+    </plurals>
+    <plurals name="file_count">
+        <item quantity="one">%d файл</item>
+        <item quantity="other">%d файла</item>
+    </plurals>
+    <plurals name="folder_count">
+        <item quantity="one">%d папка</item>
+        <item quantity="other">%d папки</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="one">%d избран</item>
+        <item quantity="other">%d избрани</item>
+    </plurals>
+    <plurals name="ready_to_copy">
+        <item quantity="one">%d елемент за копиране</item>
+        <item quantity="other">%d елемента за копиране</item>
+    </plurals>
+    <plurals name="ready_to_move">
+        <item quantity="one">%d елемент за преместване</item>
+        <item quantity="other">%d елемента за преместване</item>
+    </plurals>
+    <plurals name="delete_many_title">
+        <item quantity="one">Да се изтрие ли %d елемент?</item>
+        <item quantity="other">Да се изтрият ли %d елемента?</item>
+    </plurals>
+    <plurals name="copying_items">
+        <item quantity="one">Копиране на %d елемент</item>
+        <item quantity="other">Копиране на %d елемента</item>
+    </plurals>
+    <plurals name="moving_items">
+        <item quantity="one">Преместване на %d елемент</item>
+        <item quantity="other">Преместване на %d елемента</item>
+    </plurals>
+    <plurals name="deleting_items">
+        <item quantity="one">Изтриване на %d елемент</item>
+        <item quantity="other">Изтриване на %d елемента</item>
+    </plurals>
+    <plurals name="result_copied">
+        <item quantity="one">Копиран е %d елемент.</item>
+        <item quantity="other">Копирани са %d елемента.</item>
+    </plurals>
+    <plurals name="result_moved">
+        <item quantity="one">Преместен е %d елемент.</item>
+        <item quantity="other">Преместени са %d елемента.</item>
+    </plurals>
+    <plurals name="result_deleted">
+        <item quantity="one">Изтрит е %d елемент.</item>
+        <item quantity="other">Изтрити са %d елемента.</item>
+    </plurals>
+    <plurals name="result_skipped">
+        <item quantity="one">%d пропуснат.</item>
+        <item quantity="other">%d пропуснати.</item>
+    </plurals>
+    <plurals name="result_failed">
+        <item quantity="one">%1$d неуспешен: %2$s.</item>
+        <item quantity="other">%1$d неуспешни: %2$s.</item>
+    </plurals>
+</resources>

@@ -51,8 +51,10 @@ jobs:
             app/build/test-results/
           if-no-files-found: ignore
 
-      - name: Upload debug APK
+      - name: Upload APKs
         uses: actions/upload-artifact@v7
         with:
-          name: clearfiles-debug-apk
-          path: app/build/outputs/apk/debug/app-debug.apk
+          name: clearfiles-apks
+          path: |
+            app/build/outputs/apk/debug/app-debug.apk
+            app/build/outputs/apk/release/app-release-unsigned.apk

@@ -8,8 +8,9 @@ import kotlin.math.abs
  * so "free space" here matches what the phone itself shows.
  */
 fun formatSize(bytes: Long, locale: Locale = Locale.getDefault()): String {
-    if (abs(bytes) < 1000) return "$bytes B"
-    val units = arrayOf("KB", "MB", "GB", "TB", "PB")
+    val symbols = sizeSymbols(locale)
+    if (abs(bytes) < 1000) return "$bytes ${symbols[0]}"
+    val units = symbols.copyOfRange(1, symbols.size)
     var value = bytes.toDouble()
     var unit = -1
     while (abs(value) >= 1000 && unit < units.lastIndex) {
@@ -22,4 +23,10 @@ fun formatSize(bytes: Long, locale: Locale = Locale.getDefault()): String {
     }
     val pattern = if (abs(value) < 10) "%.1f %s" else "%.0f %s"
     return String.format(locale, pattern, value, units[unit])
+}
+
+/** Byte, KB, MB, GB, TB, PB the way the phone writes them in that language. */
+private fun sizeSymbols(locale: Locale): Array<String> = when (locale.language) {
+    "bg" -> arrayOf("Б", "КБ", "МБ", "ГБ", "ТБ", "ПБ")
+    else -> arrayOf("B", "KB", "MB", "GB", "TB", "PB")
 }
