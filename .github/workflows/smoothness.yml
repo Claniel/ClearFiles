@@ -1,0 +1,92 @@
+name: Smoothness
+
+# Measures how smooth going back is (from a photo, a video, a document, a subfolder, and from a
+# folder to Home) on emulators, in the build before a change and the build after it. The frame
+# timings come from Android itself (dumpsys gfxinfo). Short screen recordings of every case are
+# kept with the results.
+
+on:
+  pull_request:
+    paths:
+      - 'app/src/main/java/**/ui/**'
+      - 'scripts/smoothness.py'
+      - 'scripts/ci-smoothness.sh'
+      - '.github/workflows/smoothness.yml'
+  workflow_dispatch:
+    inputs:
+      before:
+        description: Version to compare with (a tag, branch or commit)
+        default: main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smoothness-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    name: Going back on Android ${{ matrix.api-level }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    strategy:
+      fail-fast: false
+      matrix:
+        api-level: [26, 35]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Build the release app, before and after the change
+        env:
+          BEFORE: ${{ github.event.pull_request.base.sha || inputs.before }}
+        run: |
+          git worktree add --detach ../before "$BEFORE" || git worktree add --detach ../before "origin/$BEFORE"
+          ./gradlew assembleRelease --stacktrace
+          (cd ../before && ./gradlew assembleRelease --stacktrace)
+          # Signed with a throwaway key, only so the emulator accepts them.
+          bt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
+          keytool -genkeypair -keystore "$RUNNER_TEMP/ci.jks" -storepass android -keypass android \
+            -alias ci -keyalg RSA -keysize 2048 -validity 2 -dname CN=ci
+          mkdir -p apks
+          for pair in "before:../before" "after:."; do
+            label=${pair%%:*}; dir=${pair#*:}
+            "${bt}zipalign" -f -p 4 "$dir/app/build/outputs/apk/release/app-release-unsigned.apk" "$RUNNER_TEMP/$label.apk"
+            "${bt}apksigner" sign --ks "$RUNNER_TEMP/ci.jks" --ks-pass pass:android --out "apks/$label.apk" "$RUNNER_TEMP/$label.apk"
+          done
+          ls -la apks
+
+      - name: Measure on the emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api-level }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none -camera-front none
+          script: bash scripts/ci-smoothness.sh ${{ matrix.api-level }}
+
+      - name: Upload results and recordings
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: smoothness-android-${{ matrix.api-level }}
+          path: smoothness-out/
+          retention-days: 90
+          if-no-files-found: ignore
