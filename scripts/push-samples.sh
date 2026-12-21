@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+# Copies the sample files in testdata/sample-storage onto a connected device or emulator,
+# with believable dates, for screenshots and manual testing. Needs adb on the PATH.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+SRC=testdata/sample-storage
+
+for top in "$SRC"/*; do
+  adb push "$top" /sdcard/ >/dev/null
+done
+
+# Camera files get the date from their name (IMG_YYYYMMDD_HHMMSS).
+find "$SRC/DCIM" -type f \( -name 'IMG_*' -o -name 'VID_*' \) | while read -r f; do
+  name=$(basename "$f")
+  stamp="${name:4:8}${name:13:4}"
+  adb shell "touch -m -t $stamp '/sdcard/${f#"$SRC"/}'" </dev/null
+done
+
+# Everything else: path|YYYYMMDDhhmm
+while IFS='|' read -r path stamp; do
+  adb shell "touch -m -t $stamp '/sdcard/$path'" </dev/null
+done <<'LIST'
+Pictures/Holidays/Alps sunrise.jpg|202610110712
+Pictures/Holidays/Forest walk.jpg|202610120945
+Pictures/Holidays|202610120945
+Documents/Weekend trip plan.pdf|202612181930
+Documents/Notes/Shopping list.txt|202612200915
+Documents/Notes/Trip notes.md|202612172140
+Documents/Notes|202612200915
+Documents/Work/Reports/meeting-notes.txt|202612161105
+Documents/Work/Reports|202612161105
+Documents/Work|202612161105
+Download/Lemon pasta recipe.pdf|202612111820
+Download/settings-backup.json|202612031012
+Music/Morning walk.mp3|202611280830
+LIST
+echo "Sample files are on the device."
