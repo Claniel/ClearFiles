@@ -37,7 +37,8 @@ internal class GridBuilder(private val limits: DocLimits, private val cellBudget
     }
 
     fun build(name: String): Sheet {
-        val last = rows.lastKeyOrNull() ?: return Sheet(name, emptyList(), truncated)
+        if (rows.isEmpty()) return Sheet(name, emptyList(), truncated)
+        val last = rows.lastKey()
         val out = ArrayList<List<String>>(last + 1)
         for (r in 0..last) {
             val cells = rows[r]
