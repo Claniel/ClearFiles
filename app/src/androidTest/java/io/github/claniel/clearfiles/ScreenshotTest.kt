@@ -9,7 +9,6 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import org.junit.Assume.assumeTrue
@@ -79,7 +78,7 @@ class ScreenshotTest {
         open("IMG_20261218_090233.jpg")
         rule.waitForTag("image_viewer")
         shot("04-photo-viewer", settle = 2500)
-        Espresso.pressBack()
+        rule.pressBack()
 
         rule.waitForTag("file_grid")
         rule.onNodeWithTag("file:IMG_20261215_181544.jpg").performTouchInput { longClick() }
@@ -90,8 +89,8 @@ class ScreenshotTest {
 
         rule.onNodeWithTag("toggle_view").performClick()
         rule.waitForTag("file_list")
-        Espresso.pressBack() // DCIM
-        Espresso.pressBack() // Internal storage
+        rule.pressBack() // DCIM
+        rule.pressBack() // Internal storage
         openInList("Documents")
         rule.waitForTag("paste_here")
         shot("06-paste")
@@ -102,19 +101,19 @@ class ScreenshotTest {
         open("Weekend trip plan.pdf")
         rule.waitForTag("pdf_page_0", timeoutMs = 30_000)
         shot("07-pdf-viewer")
-        Espresso.pressBack()
+        rule.pressBack()
 
         open("Notes")
         open("Trip notes.md")
         rule.waitForTag("text_lines")
         shot("08-text-viewer")
-        Espresso.pressBack()
+        rule.pressBack()
 
         shell("cmd uimode night yes")
         Thread.sleep(1500)
         rule.activityRule.scenario.recreate()
         rule.waitForTag("file_list")
-        Espresso.pressBack() // Documents
+        rule.pressBack() // Documents
         rule.waitForTag("file:Notes")
         shot("09-dark", settle = 2000)
         shell("cmd uimode night no")

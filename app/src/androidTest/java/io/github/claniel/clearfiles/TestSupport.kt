@@ -2,8 +2,11 @@ package io.github.claniel.clearfiles
 
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import androidx.activity.ComponentActivity
 import androidx.compose.ui.test.SemanticsNodeInteractionsProvider
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.test.platform.app.InstrumentationRegistry
 
@@ -26,6 +29,21 @@ fun grantStorageAccess() {
 
 fun ComposeTestRule.waitForTag(tag: String, timeoutMs: Long = 10_000) {
     waitUntil(timeoutMs) { onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty() }
+}
+
+/** For text that shows up after background work, such as a check on the disk. */
+fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 10_000) {
+    waitUntil(timeoutMs) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+}
+
+/**
+ * The system back button, sent straight to the activity. Unlike Espresso.pressBack() this does not
+ * need the window to have focus, so a system dialog on a slow emulator can't break the test.
+ */
+fun AndroidComposeTestRule<*, out ComponentActivity>.pressBack() {
+    val current = activity
+    runOnUiThread { current.onBackPressedDispatcher.onBackPressed() }
+    waitForIdle()
 }
 
 fun ComposeTestRule.waitForTagGone(tag: String, timeoutMs: Long = 10_000) {

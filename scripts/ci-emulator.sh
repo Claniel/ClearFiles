@@ -5,6 +5,10 @@ cd "$(dirname "$0")/.."
 api="${1:-35}"
 
 adb wait-for-device
+until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep 2; done
+# A freshly booted emulator on a shared runner is slow, and "System UI isn't responding" dialogs
+# would steal the focus from the app under test. Don't show them.
+adb shell settings put global hide_error_dialogs 1 || true
 adb shell input keyevent 82 || true
 
 if [ "$api" -ge 31 ]; then
@@ -18,8 +22,12 @@ if [ "$api" -ge 31 ]; then
   adb shell am broadcast -a com.android.systemui.demo -e command battery -e level 100 -e plugged false >/dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command network -e wifi show -e level 4 -e mobile hide >/dev/null
   adb shell am broadcast -a com.android.systemui.demo -e command notifications -e visible false >/dev/null
-  sleep 3
 fi
+
+# Let the system settle (media scan, theme change), then clear anything left on screen.
+sleep 30
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null || true
+adb shell input keyevent 3 || true
 
 ./gradlew connectedDebugAndroidTest --stacktrace
 

@@ -13,7 +13,6 @@ import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.longClick
-import androidx.test.espresso.Espresso
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -77,6 +76,7 @@ class MainFlowsTest {
         rule.onNodeWithTag("fab_new_folder").performClick()
         rule.onNodeWithTag("name_field").performTextInput("Inbox")
         rule.onNodeWithTag("name_confirm").performClick()
+        rule.waitForText("Something with this name is already here")
         rule.onNodeWithText("Something with this name is already here").assertIsDisplayed()
         rule.onNodeWithText("Cancel").performClick()
         rule.waitForTagGone("name_field")
@@ -104,7 +104,7 @@ class MainFlowsTest {
         rule.waitForTag("selection_title")
         rule.onNodeWithTag("bar_copy").performClick()
         // Up one level with the system back button, then into Archive.
-        Espresso.pressBack()
+        rule.pressBack()
         rule.waitForTag("file:Archive")
         rule.onNodeWithTag("file:Archive").performClick()
         rule.waitForTag("paste_here")
@@ -153,13 +153,13 @@ class MainFlowsTest {
 
         rule.onNodeWithTag("file:dot.png").performClick()
         rule.waitForTag("image_viewer")
-        Espresso.pressBack()
+        rule.pressBack()
         rule.waitForTag("file:doc.pdf")
 
         rule.onNodeWithTag("file:doc.pdf").performClick()
         rule.waitForTag("pdf_page_0", timeoutMs = 30_000)
         rule.onNodeWithText("Page 1 of 2").assertIsDisplayed()
-        Espresso.pressBack()
+        rule.pressBack()
         rule.waitForTag("file:notes.txt")
 
         rule.onNodeWithTag("file:notes.txt").performClick()
