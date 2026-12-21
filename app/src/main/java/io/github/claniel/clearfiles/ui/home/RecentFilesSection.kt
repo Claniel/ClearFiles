@@ -14,11 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -80,7 +82,13 @@ fun RecentFilesRow(
     onOpen: (FileItem) -> Unit,
     onAction: (FileItem, ItemAction) -> Unit,
 ) {
+    // A list keeps its place by key, so a file that just arrived would sit to the left, out of
+    // sight. Go back to the start whenever the newest file changes.
+    val state = rememberLazyListState()
+    val newest = items.firstOrNull()?.path
+    LaunchedEffect(newest) { state.scrollToItem(0) }
     LazyRow(
+        state = state,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(horizontal = 0.dp),
         modifier = Modifier.fillMaxWidth().testTag("recent_files"),
