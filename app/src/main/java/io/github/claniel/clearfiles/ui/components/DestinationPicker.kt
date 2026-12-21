@@ -73,7 +73,7 @@ fun DestinationPicker(
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
-    val locale = context.resources.configuration.locales[0]
+    val locale = currentLocale()
     var volume by remember { mutableStateOf<Volume?>(null) }
     var dir by remember { mutableStateOf<File?>(null) }
     val volumes by produceState(emptyList<Volume>()) {

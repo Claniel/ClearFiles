@@ -52,7 +52,7 @@ adb shell input keyevent 3 || true
 # Which test runs when, and any crash, for the test results artifact.
 mkdir -p app/build/outputs/androidTest-results
 adb logcat -c || true
-adb logcat -v time TestRunner:I AndroidRuntime:E ExoPlayerImplInternal:E MediaSessionService:W '*:S' \
+adb logcat -v time TestRunner:I HangWatch:E AndroidRuntime:E ExoPlayerImplInternal:E MediaSessionService:W '*:S' \
   > app/build/outputs/androidTest-results/logcat.txt 2>&1 &
 logcat_pid=$!
 

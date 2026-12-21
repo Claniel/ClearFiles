@@ -38,7 +38,8 @@ class PlayerAndDocumentsTest {
         }
     }
 
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val hangWatch = HangWatch()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     private val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
     private val root = File(downloads, "ClearFilesMedia-" + System.nanoTime().toString().takeLast(6))

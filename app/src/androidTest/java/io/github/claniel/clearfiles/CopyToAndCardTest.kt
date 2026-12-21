@@ -38,7 +38,8 @@ class CopyToAndCardTest {
         }
     }
 
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val hangWatch = HangWatch()
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     private val context get() = InstrumentationRegistry.getInstrumentation().targetContext
     private val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)

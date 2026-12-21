@@ -37,7 +37,8 @@ class ScreenshotTest {
         val OUT = File(Environment.getExternalStorageDirectory(), ".clearfiles-screenshots")
     }
 
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val hangWatch = HangWatch(limitMs = 600_000)
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     private val camera = File(Environment.getExternalStorageDirectory(), "DCIM/Camera")
     private val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
