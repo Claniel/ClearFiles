@@ -35,6 +35,8 @@ import androidx.lifecycle.viewModelScope
 import io.github.claniel.clearfiles.app
 import io.github.claniel.clearfiles.core.FileItem
 import io.github.claniel.clearfiles.data.RecentFiles
+import io.github.claniel.clearfiles.data.StorageVolumes
+import io.github.claniel.clearfiles.data.Volume
 import io.github.claniel.clearfiles.ui.browser.ItemAction
 import io.github.claniel.clearfiles.ui.browser.ItemActionsMenu
 import io.github.claniel.clearfiles.ui.components.FileThumbnail
@@ -48,11 +50,21 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
-/** Keeps the list of recent files for the home screen up to date. */
+/**
+ * What the home screen shows: storage volumes, quick access folders and recent files. Kept here,
+ * so coming back to Home draws at once from what is known, and refreshed in the background.
+ */
 class HomeViewModel(application: Application) : AndroidViewModel(application) {
     private val _recent = MutableStateFlow<List<FileItem>>(emptyList())
     val recent: StateFlow<List<FileItem>> = _recent.asStateFlow()
+
+    private val _volumes = MutableStateFlow(StorageVolumes.list(application))
+    val volumes: StateFlow<List<Volume>> = _volumes.asStateFlow()
+
+    private val _places = MutableStateFlow(quickFolders())
+    val places: StateFlow<List<Pair<QuickFolder, File>>> = _places.asStateFlow()
 
     private val store = application.app.settings
     private val operations = application.app.operations
@@ -71,6 +83,15 @@ class HomeViewModel(application: Application) : AndroidViewModel(application) {
         val showHidden = store.settings.value.showHidden
         job = viewModelScope.launch {
             _recent.value = withContext(Dispatchers.IO) { RecentFiles.load(getApplication(), showHidden) }
+        }
+    }
+
+    /** SD cards and USB drives come and go. Nothing on screen changes unless something did. */
+    fun refreshPlaces() {
+        viewModelScope.launch {
+            val (volumes, places) = withContext(Dispatchers.IO) { StorageVolumes.list(getApplication()) to quickFolders() }
+            _volumes.value = volumes
+            _places.value = places
         }
     }
 }
@@ -122,6 +143,7 @@ private fun RecentCard(item: FileItem, onOpen: (FileItem) -> Unit, onAction: (Fi
                     Modifier.fillMaxWidth().aspectRatio(1f),
                     corner = 14.dp,
                     iconSize = 40.dp,
+                    thumbSize = 112.dp,
                 )
                 Text(
                     item.name,

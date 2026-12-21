@@ -18,6 +18,12 @@ class ClearFilesApplication : Application(), SingletonImageLoader.Factory {
     val settings by lazy { ViewSettingsStore(this) }
     val operations by lazy { FileOperations(this, appScope) }
 
+    /**
+     * How many times the app went to the background. A folder on screen looks at the disk again
+     * after that (other apps may have changed files), but not after one of our own screens.
+     */
+    var stops = 0
+
     /** Bumped when the music notification is tapped, so the app shows the player. */
     val openPlayer = MutableStateFlow(0L)
 

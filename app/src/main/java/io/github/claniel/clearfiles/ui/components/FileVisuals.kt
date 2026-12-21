@@ -32,9 +32,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import coil3.compose.LocalPlatformContext
+import coil3.request.ImageRequest
 import io.github.claniel.clearfiles.core.FileItem
 import io.github.claniel.clearfiles.core.FileKind
 import io.github.claniel.clearfiles.core.hasThumbnail
@@ -88,9 +91,19 @@ fun KindBadge(kind: FileKind, modifier: Modifier = Modifier, corner: Dp = 12.dp,
 /**
  * A photo or video frame when there is one, otherwise the kind icon.
  * Thumbnails are read from the file itself, never from the network.
+ *
+ * [thumbSize] is about how big the thumbnail is drawn. Giving the size up front lets a thumbnail that
+ * is already in memory show in the very first frame. Otherwise the image loader waits for the
+ * layout, and every thumbnail blinked empty for a frame each time a folder came back on screen.
  */
 @Composable
-fun FileThumbnail(item: FileItem, modifier: Modifier = Modifier, corner: Dp = 12.dp, iconSize: Dp = 24.dp) {
+fun FileThumbnail(
+    item: FileItem,
+    modifier: Modifier = Modifier,
+    corner: Dp = 12.dp,
+    iconSize: Dp = 24.dp,
+    thumbSize: Dp = 48.dp,
+) {
     val kind = item.kind
     if (!kind.hasThumbnail) {
         KindBadge(kind, modifier, corner, iconSize)
@@ -101,10 +114,15 @@ fun FileThumbnail(item: FileItem, modifier: Modifier = Modifier, corner: Dp = 12
         KindBadge(kind, modifier, corner, iconSize)
         return
     }
+    val context = LocalPlatformContext.current
+    val px = with(LocalDensity.current) { thumbSize.roundToPx() }
+    val request = remember(item.path, item.lastModified, px) {
+        ImageRequest.Builder(context).data(item.file).size(px).build()
+    }
     Box(modifier.clip(RoundedCornerShape(corner)), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxSize().background(kind.accent().copy(alpha = 0.10f)))
         AsyncImage(
-            model = item.file,
+            model = request,
             contentDescription = null,
             contentScale = ContentScale.Crop,
             onError = { failed = true },

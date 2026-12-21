@@ -10,3 +10,4 @@ captures/
 *.keystore
 signing.properties
 /screenshots-out/
+__pycache__/

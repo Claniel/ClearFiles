@@ -1,6 +1,13 @@
 package io.github.claniel.clearfiles.ui
 
 import android.net.Uri
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -74,6 +81,22 @@ private fun NavHostController.back() {
     if (previousBackStackEntry != null) popBackStack()
 }
 
+/**
+ * How one screen replaces another. Navigation's own default is a 0.7 second crossfade in which
+ * both screens are half see-through at once, and its back gesture shrinks the old screen to 70%
+ * and then drops it. That read as lag. Here only the screen on top moves: a new screen fades in
+ * over the one it covers, and on back the screen underneath is there at once, still and solid,
+ * while the top one quickly fades away. With the back gesture the top screen follows the finger,
+ * shrinking a little as it fades, so you see where back goes before you let go.
+ */
+private object Motion {
+    const val OPEN_MS = 180
+    const val CLOSE_MS = 150
+    const val GESTURE_MS = 300
+    const val SCALE = 0.96f
+    const val GESTURE_SCALE = 0.9f
+}
+
 private val pathArg = listOf(navArgument("path") { type = NavType.StringType; defaultValue = "" })
 private val textArgs = pathArg + navArgument("edit") { type = NavType.BoolType; defaultValue = false }
 
@@ -107,7 +130,22 @@ private fun AppNavHost(nav: NavHostController) {
         if (nav.currentDestination?.route != Routes.AUDIO) nav.navigate(Routes.withPath(Routes.AUDIO, ""))
     }
 
-    NavHost(navController = nav, startDestination = Routes.HOME) {
+    NavHost(
+        navController = nav,
+        startDestination = Routes.HOME,
+        enterTransition = {
+            fadeIn(tween(Motion.OPEN_MS)) + scaleIn(tween(Motion.OPEN_MS), initialScale = Motion.SCALE)
+        },
+        exitTransition = { ExitTransition.KeepUntilTransitionsFinished },
+        popEnterTransition = { EnterTransition.None },
+        popExitTransition = {
+            fadeOut(tween(Motion.CLOSE_MS)) + scaleOut(tween(Motion.CLOSE_MS), targetScale = Motion.SCALE)
+        },
+        predictivePopEnterTransition = { EnterTransition.None },
+        predictivePopExitTransition = {
+            scaleOut(tween(Motion.GESTURE_MS), targetScale = Motion.GESTURE_SCALE) + fadeOut(tween(Motion.GESTURE_MS))
+        },
+    ) {
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenFolder = { nav.navigate(Routes.withPath(Routes.BROWSER, it.path)) },

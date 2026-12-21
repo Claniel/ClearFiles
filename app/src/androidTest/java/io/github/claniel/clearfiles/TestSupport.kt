@@ -116,6 +116,20 @@ fun ComposeTestRule.tapOnHome(tag: String) {
     onNode(hasTestTag(tag)).performClick()
 }
 
+/**
+ * Recent files load a moment after Home shows, below the storage cards and quick access, so they
+ * can start below the bottom of the screen. Waits for the card [tag] and scrolls it into view.
+ */
+fun ComposeTestRule.waitForRecent(tag: String, timeoutMs: Long = 20_000) {
+    waitForTag("home")
+    val end = System.currentTimeMillis() + timeoutMs
+    while (runCatching { onNode(hasTestTag("home")).performScrollToNode(hasTestTag(tag)) }.isFailure) {
+        if (System.currentTimeMillis() > end) throw AssertionError("Timed out waiting for $tag")
+        Thread.sleep(300)
+    }
+    waitForTag(tag)
+}
+
 /** From the home screen into Downloads, then into [folder] there. */
 fun ComposeTestRule.openFolderInDownloads(folder: String, thenWaitFor: String) {
     tapOnHome("shortcut:Downloads")

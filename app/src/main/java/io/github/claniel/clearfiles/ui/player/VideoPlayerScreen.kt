@@ -83,6 +83,7 @@ import io.github.claniel.clearfiles.media.playOrPause
 import io.github.claniel.clearfiles.data.FileOpener
 import io.github.claniel.clearfiles.media.MediaFiles
 import io.github.claniel.clearfiles.media.PlaybackPositions
+import io.github.claniel.clearfiles.ui.viewer.ScreenWindowSettings
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -158,6 +159,10 @@ fun VideoPlayerScreen(onBack: () -> Unit, vm: VideoPlayerViewModel = viewModel()
     var dragging by remember { mutableStateOf<Float?>(null) }
     var seekHint by remember { mutableIntStateOf(0) }
     var seekHintKey by remember { mutableIntStateOf(0) }
+    // True from the moment the player starts to close. The video surface is a separate window
+    // layer that neither fades nor shrinks with the screen, and once stopped it would stretch the
+    // last frame, so it leaves at once and only the dark screen fades out.
+    var closing by remember { mutableStateOf(false) }
 
     DisposableEffect(player) {
         val listener = object : Player.Listener {
@@ -200,17 +205,29 @@ fun VideoPlayerScreen(onBack: () -> Unit, vm: VideoPlayerViewModel = viewModel()
         onDispose { view.keepScreenOn = false }
     }
 
-    // Full screen: the status and navigation bars come back with a swipe from the edge.
-    DisposableEffect(Unit) {
-        val window = activity?.window
-        val insets = window?.let { WindowCompat.getInsetsController(it, view) }
-        insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        insets?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose {
-            insets?.show(WindowInsetsCompat.Type.systemBars())
+    // Full screen: the status and navigation bars come back with a swipe from the edge. They hide
+    // once the player is fully on screen and come back the moment it starts to close, so the
+    // folder underneath never shifts while it is visible.
+    ScreenWindowSettings(
+        rightAway = false,
+        apply = {
+            val insets = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
+            insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insets?.hide(WindowInsetsCompat.Type.systemBars())
+            closing = false
+            // Stopped below when something of ours covered the player: get ready again.
+            if (player.playbackState == Player.STATE_IDLE && player.playerError == null) player.prepare()
+        },
+        restore = {
+            closing = true
+            activity?.window?.let { WindowCompat.getInsetsController(it, view) }?.show(WindowInsetsCompat.Type.systemBars())
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
-    }
+            // Let go of the video decoder now, in the background, while the screen fades out.
+            // Releasing a busy player waits for it, which held up the end of the animation.
+            vm.saveProgress()
+            player.stop()
+        },
+    )
 
     // Follows the phone's position (landscape for wide videos) unless the user locks it.
     LaunchedEffect(rotationLocked) {
@@ -257,12 +274,14 @@ fun VideoPlayerScreen(onBack: () -> Unit, vm: VideoPlayerViewModel = viewModel()
             },
     ) {
         val ratio = if (videoSize.height > 0) videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height else 0f
-        PlayerSurface(
-            player = player,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .then(if (ratio > 0f) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize()),
-        )
+        if (!closing) {
+            PlayerSurface(
+                player = player,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .then(if (ratio > 0f) Modifier.aspectRatio(ratio) else Modifier.fillMaxSize()),
+            )
+        }
 
         if (cues.isNotEmpty()) {
             Text(
