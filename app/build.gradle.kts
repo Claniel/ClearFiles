@@ -15,8 +15,8 @@ android {
         applicationId = "io.github.claniel.clearfiles"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.1.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -40,6 +40,11 @@ android {
     buildFeatures {
         compose = true
         buildConfig = true
+    }
+
+    // Lets people pick the app language in Android settings (Android 13 and newer).
+    androidResources {
+        generateLocaleConfig = true
     }
 
     dependenciesInfo {

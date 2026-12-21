@@ -75,6 +75,7 @@ These are real screenshots of the app, taken automatically by the [Emulator work
 - Material 3 with your phone's colors (Android 12 and newer), light and dark theme
 - Big touch targets, no clutter
 - Small: the APK is under 2 MB
+- Translations: English, Bulgarian
 
 ## Download
 
@@ -135,13 +136,13 @@ Copy and move run in chunks on a background thread, so they can be cancelled at 
 
 ## Known limitations
 
-Version 0.1.0 is the first release. Things it does not do yet:
+This is an early version. Things it does not do yet:
 
 - Android 11 and newer keep `Android/data` and `Android/obb` private to each app. No normal file manager can open them.
 - No archive (zip) extraction yet. Zip files open in another app.
 - Copies run while the app is alive. A very long copy can be interrupted if Android closes the app in the background.
 - Password protected PDFs open in another app.
-- English only for now. All text is in [`strings.xml`](app/src/main/res/values/strings.xml), so translations are easy to add.
+- English and Bulgarian so far. All text is in [`strings.xml`](app/src/main/res/values/strings.xml), so more translations are easy to add; a unit test checks that each one covers every string.
 
 Ideas and bug reports are welcome in [Issues](https://github.com/Claniel/ClearFiles/issues).
 
