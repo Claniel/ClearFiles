@@ -3,6 +3,7 @@ package io.github.claniel.clearfiles.ui.viewer
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color as AndroidColor
+import android.graphics.pdf.LoadParams
 import android.graphics.pdf.PdfRenderer
 import android.os.Build
 import android.os.ParcelFileDescriptor
@@ -104,7 +105,7 @@ import java.io.IOException
 /** Android 15 added passwords to PdfRenderer. A wrong password throws SecurityException. */
 @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
 private fun openWithPassword(fd: ParcelFileDescriptor, password: String): PdfRenderer =
-    PdfRenderer(fd, PdfRenderer.LoadParams.Builder().setPassword(password).build())
+    PdfRenderer(fd, LoadParams.Builder().setPassword(password).build())
 
 /** True when this Android version can open PDFs that have a password. */
 val canOpenProtectedPdfs: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
