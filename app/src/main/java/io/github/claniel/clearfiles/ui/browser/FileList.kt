@@ -29,6 +29,10 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.DriveFolderUpload
+import androidx.compose.material.icons.outlined.FolderOpen
+import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.Unarchive
 import androidx.compose.material.icons.outlined.DriveFileRenameOutline
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MoreVert
@@ -68,7 +72,10 @@ import io.github.claniel.clearfiles.ui.components.FileThumbnail
 import java.text.DateFormat
 
 /** What can be done to one item from its own menu. */
-enum class ItemAction { OPEN_WITH, SHARE, RENAME, COPY, MOVE, DELETE, INFO }
+enum class ItemAction { OPEN_WITH, SHARE, SHOW_IN_FOLDER, EXTRACT_HERE, EXTRACT_TO_FOLDER, COMPRESS, RENAME, COPY, MOVE, DELETE, INFO }
+
+/** True for files the app can extract. */
+val FileItem.isZip: Boolean get() = !isDirectory && extension == "zip"
 
 @Composable
 fun itemSubtitle(item: FileItem, extra: String? = null): String {
@@ -185,27 +192,48 @@ fun ItemMenuButton(item: FileItem, onAction: (ItemAction) -> Unit) {
         IconButton(onClick = { open = true }, modifier = Modifier.testTag("menu:" + item.name)) {
             Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(R.string.action_more_for, item.name))
         }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            fun pick(action: ItemAction) {
-                open = false
-                onAction(action)
-            }
-            @Composable
-            fun entry(label: Int, icon: ImageVector, action: ItemAction) = DropdownMenuItem(
-                text = { Text(stringResource(label)) },
-                leadingIcon = { Icon(icon, contentDescription = null) },
-                onClick = { pick(action) },
-            )
-            if (!item.isDirectory) {
-                entry(R.string.action_open_with, Icons.AutoMirrored.Outlined.OpenInNew, ItemAction.OPEN_WITH)
-                entry(R.string.action_share, Icons.Outlined.Share, ItemAction.SHARE)
-            }
-            entry(R.string.action_rename, Icons.Outlined.DriveFileRenameOutline, ItemAction.RENAME)
-            entry(R.string.action_copy, Icons.Outlined.ContentCopy, ItemAction.COPY)
-            entry(R.string.action_move, Icons.AutoMirrored.Outlined.DriveFileMove, ItemAction.MOVE)
-            entry(R.string.action_delete, Icons.Outlined.Delete, ItemAction.DELETE)
-            entry(R.string.action_info, Icons.Outlined.Info, ItemAction.INFO)
+        ItemActionsMenu(item, expanded = open, onDismiss = { open = false }, onAction = onAction)
+    }
+}
+
+/** The actions for one item, as a drop down menu. Used by the rows here and by recent files. */
+@Composable
+fun ItemActionsMenu(
+    item: FileItem,
+    expanded: Boolean,
+    onDismiss: () -> Unit,
+    onAction: (ItemAction) -> Unit,
+    showInFolder: Boolean = false,
+) {
+    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        fun pick(action: ItemAction) {
+            onDismiss()
+            onAction(action)
         }
+        @Composable
+        fun entry(label: Int, icon: ImageVector, action: ItemAction, tag: String? = null) = DropdownMenuItem(
+            text = { Text(stringResource(label)) },
+            leadingIcon = { Icon(icon, contentDescription = null) },
+            onClick = { pick(action) },
+            modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
+        )
+        if (!item.isDirectory) {
+            entry(R.string.action_open_with, Icons.AutoMirrored.Outlined.OpenInNew, ItemAction.OPEN_WITH)
+            entry(R.string.action_share, Icons.Outlined.Share, ItemAction.SHARE)
+        }
+        if (showInFolder) {
+            entry(R.string.action_show_in_folder, Icons.Outlined.FolderOpen, ItemAction.SHOW_IN_FOLDER, "action_show_in_folder")
+        }
+        if (item.isZip) {
+            entry(R.string.action_extract_here, Icons.Outlined.Unarchive, ItemAction.EXTRACT_HERE, "action_extract_here")
+            entry(R.string.action_extract_to_folder, Icons.Outlined.DriveFolderUpload, ItemAction.EXTRACT_TO_FOLDER, "action_extract_folder")
+        }
+        entry(R.string.action_rename, Icons.Outlined.DriveFileRenameOutline, ItemAction.RENAME)
+        entry(R.string.action_copy, Icons.Outlined.ContentCopy, ItemAction.COPY)
+        entry(R.string.action_move, Icons.AutoMirrored.Outlined.DriveFileMove, ItemAction.MOVE)
+        if (!item.isZip) entry(R.string.action_compress, Icons.Outlined.FolderZip, ItemAction.COMPRESS, "action_compress")
+        entry(R.string.action_delete, Icons.Outlined.Delete, ItemAction.DELETE)
+        entry(R.string.action_info, Icons.Outlined.Info, ItemAction.INFO)
     }
 }
 

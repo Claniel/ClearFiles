@@ -1,6 +1,7 @@
 package io.github.claniel.clearfiles.ui.browser
 
 import android.app.Application
+import android.os.Build
 import android.os.Environment
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -8,12 +9,15 @@ import androidx.lifecycle.viewModelScope
 import io.github.claniel.clearfiles.app
 import io.github.claniel.clearfiles.core.FileItem
 import io.github.claniel.clearfiles.core.FileLister
-import io.github.claniel.clearfiles.core.NameProblem
+import io.github.claniel.clearfiles.core.NameResult
 import io.github.claniel.clearfiles.core.NameRules
+import io.github.claniel.clearfiles.core.isAppPrivateArea
 import io.github.claniel.clearfiles.core.searchTree
 import io.github.claniel.clearfiles.core.sortedWith
 import io.github.claniel.clearfiles.data.Clip
-import io.github.claniel.clearfiles.data.MediaIndex
+import io.github.claniel.clearfiles.data.renameFile
+import io.github.claniel.clearfiles.data.suggestZipName
+import io.github.claniel.clearfiles.data.zipTarget
 import io.github.claniel.clearfiles.data.StorageVolumes
 import io.github.claniel.clearfiles.data.ViewMode
 import io.github.claniel.clearfiles.data.ViewSettings
@@ -44,6 +48,8 @@ data class BrowserState(
     val items: List<FileItem> = emptyList(),
     val loading: Boolean = true,
     val unreadable: Boolean = false,
+    /** Android/data or Android/obb on Android 11 and newer: no file manager may look inside. */
+    val restricted: Boolean = false,
     val selection: Set<String> = emptySet(),
     val settings: ViewSettings = ViewSettings(),
     val clip: Clip? = null,
@@ -113,10 +119,17 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
         reload()
     }
 
+    private fun isRestricted(dir: File): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isAppPrivateArea(dir, _state.value.root)
+
     fun reload() {
         val dir = _state.value.dir
         loadJob?.cancel()
-        _state.update { it.copy(loading = true) }
+        if (isRestricted(dir)) {
+            _state.update { it.copy(items = emptyList(), loading = false, unreadable = false, restricted = true, selection = emptySet()) }
+            return
+        }
+        _state.update { it.copy(loading = true, restricted = false) }
         loadJob = viewModelScope.launch {
             val showHidden = _state.value.settings.showHidden
             val list = withContext(Dispatchers.IO) { FileLister.list(dir, showHidden) }
@@ -159,6 +172,7 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
                 dir = dir,
                 items = cache[dir.path]?.sortedWith(it.settings.sort) ?: emptyList(),
                 unreadable = false,
+                restricted = isRestricted(dir),
                 selection = emptySet(),
                 search = null,
                 wentDeeper = deeper,
@@ -209,6 +223,23 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
         clearSelection()
     }
 
+    fun extract(item: FileItem, here: Boolean) = operations.extract(item.file, here)
+
+    /** A free name for a new ZIP file made from [items]. */
+    fun zipNameFor(items: List<FileItem>, fallback: String): String =
+        suggestZipName(items.firstOrNull()?.file?.parentFile ?: _state.value.dir, items.map { it.file }, fallback)
+
+    /** Starts packing [items] into a ZIP file with the typed name (".zip" is added when missing). */
+    suspend fun compress(items: List<FileItem>, name: String): NameResult {
+        val dir = items.firstOrNull()?.file?.parentFile ?: _state.value.dir
+        val r = zipTarget(dir, name)
+        if (r is NameResult.Done) {
+            operations.compress(items.map { it.file }, r.file)
+            clearSelection()
+        }
+        return r
+    }
+
     /** Creates a folder here. Returns a problem with the name, or null when it worked. */
     suspend fun createFolder(name: String): NameResult = withContext(Dispatchers.IO) {
         val dir = _state.value.dir
@@ -222,27 +253,13 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
         }
     }
 
-    suspend fun rename(item: FileItem, name: String): NameResult = withContext(Dispatchers.IO) {
-        val from = item.file
-        val parent = from.parentFile ?: return@withContext NameResult.Failed
-        NameRules.problemIn(parent, name, current = from)?.let { return@withContext NameResult.Invalid(it) }
-        val to = File(parent, name.trim())
-        if (to.path == from.path) return@withContext NameResult.Done(to)
-        val ok = if (to.name.equals(from.name, ignoreCase = true)) {
-            // Case only rename on storage that ignores case: go through a temporary name.
-            val temp = File(parent, ".${from.name}.renaming")
-            from.renameTo(temp) && temp.renameTo(to)
-        } else {
-            from.renameTo(to)
-        }
-        if (ok) {
-            MediaIndex.update(getApplication(), listOf(from, to))
+    suspend fun rename(item: FileItem, name: String): NameResult {
+        val r = renameFile(getApplication(), item.file, name)
+        if (r is NameResult.Done) {
             clearSelection()
             operations.notifyChanged()
-            NameResult.Done(to)
-        } else {
-            NameResult.Failed
         }
+        return r
     }
 
     // Search
@@ -289,10 +306,4 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
         private const val KEY_DIR = "dir"
         private const val SEARCH_LIMIT = 1000
     }
-}
-
-sealed interface NameResult {
-    data class Done(val file: File) : NameResult
-    data class Invalid(val problem: NameProblem) : NameResult
-    data object Failed : NameResult
 }

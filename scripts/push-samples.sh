@@ -32,6 +32,20 @@ Documents/Work/Reports|202612161105
 Documents/Work|202612161105
 Download/Lemon pasta recipe.pdf|202612111820
 Download/settings-backup.json|202612031012
+Download/Insurance policy.pdf|202610020915
 Music/Morning walk.mp3|202611280830
+LIST
+
+# A few files changed in the last days, for "Recent files" on the home screen: path|minutes ago
+while IFS='|' read -r path minutes; do
+  stamp=$(adb shell "date -d @\$(( \$(date +%s) - $minutes * 60 )) +%Y%m%d%H%M" </dev/null | tr -d '\r')
+  adb shell "touch -m -t $stamp '/sdcard/$path'" </dev/null
+done <<'LIST'
+DCIM/Camera/IMG_20261220_193045.jpg|35
+Download/Holiday photos.zip|130
+Documents/Weekend trip plan.pdf|310
+DCIM/Camera/IMG_20261220_143320.jpg|560
+Documents/Notes/Trip notes.md|1500
+DCIM/Camera/VID_20261214_103540.mp4|2900
 LIST
 echo "Sample files are on the device."

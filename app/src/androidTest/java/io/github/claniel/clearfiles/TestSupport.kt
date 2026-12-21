@@ -1,5 +1,6 @@
 package io.github.claniel.clearfiles
 
+import android.media.MediaScannerConnection
 import android.os.Build
 import android.os.ParcelFileDescriptor
 import androidx.activity.ComponentActivity
@@ -8,7 +9,14 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /** Runs a shell command as the test runner and waits until it has finished. */
 fun shell(command: String): String {
@@ -16,7 +24,10 @@ fun shell(command: String): String {
     return ParcelFileDescriptor.AutoCloseInputStream(pfd).use { it.readBytes().decodeToString() }
 }
 
-/** Gives the app storage access the same way a user would in Settings, before the activity starts. */
+/**
+ * Gives the app storage access the same way a user would in Settings, before the activity starts.
+ * Notifications are allowed too, so the system question about them never covers the app in a test.
+ */
 fun grantStorageAccess() {
     val pkg = InstrumentationRegistry.getInstrumentation().targetContext.packageName
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -25,6 +36,39 @@ fun grantStorageAccess() {
         shell("pm grant $pkg android.permission.READ_EXTERNAL_STORAGE")
         shell("pm grant $pkg android.permission.WRITE_EXTERNAL_STORAGE")
     }
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        shell("pm grant $pkg android.permission.POST_NOTIFICATIONS")
+    }
+}
+
+/** Asks Android's media index to look at these files again and waits until it has. */
+fun rescan(files: List<File>) {
+    if (files.isEmpty()) return
+    val context = InstrumentationRegistry.getInstrumentation().targetContext
+    val latch = CountDownLatch(files.size)
+    MediaScannerConnection.scanFile(context, files.map { it.path }.toTypedArray(), null) { _, _ -> latch.countDown() }
+    latch.await(60, TimeUnit.SECONDS)
+}
+
+/**
+ * A calm status bar for screenshots: 12:00, full battery, full wifi, no notification icons.
+ * Uses the system UI demo mode, which only changes what the status bar shows.
+ */
+fun enterDemoMode() {
+    shell("settings put global sysui_demo_allowed 1")
+    fun demo(args: String) = shell("am broadcast -a com.android.systemui.demo -e command $args")
+    demo("enter")
+    demo("clock -e hhmm 1200")
+    demo("battery -e level 100 -e plugged false -e powersave false")
+    demo("network -e wifi show -e level 4 -e fully true")
+    demo("network -e mobile hide")
+    demo("network -e airplane hide")
+    demo("notifications -e visible false")
+    demo("status -e volume hide -e bluetooth hide -e location hide -e alarm hide -e sync hide -e mute hide -e speakerphone hide")
+}
+
+fun exitDemoMode() {
+    shell("am broadcast -a com.android.systemui.demo -e command exit")
 }
 
 fun ComposeTestRule.waitForTag(tag: String, timeoutMs: Long = 10_000) {
@@ -32,8 +76,39 @@ fun ComposeTestRule.waitForTag(tag: String, timeoutMs: Long = 10_000) {
 }
 
 /** For text that shows up after background work, such as a check on the disk. */
-fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 10_000) {
-    waitUntil(timeoutMs) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+fun ComposeTestRule.waitForText(text: String, timeoutMs: Long = 10_000, substring: Boolean = false) {
+    waitUntil(timeoutMs) { onAllNodes(hasText(text, substring = substring)).fetchSemanticsNodes().isNotEmpty() }
+}
+
+/**
+ * Waits until the folder list has its items (the list shows up before they are read from the
+ * disk), then scrolls to the item called [name].
+ */
+fun ComposeTestRule.scrollListTo(name: String, timeoutMs: Long = 15_000) {
+    waitUntil(timeoutMs) {
+        onAllNodes(hasTestTag("file_list")).fetchSemanticsNodes().any { node ->
+            (node.config.getOrNull(SemanticsProperties.CollectionInfo)?.rowCount ?: 0) > 0
+        }
+    }
+    onNode(hasTestTag("file_list")).performScrollToNode(hasTestTag("file:$name"))
+}
+
+/** From the home screen into Downloads, then into [folder] there. */
+fun ComposeTestRule.openFolderInDownloads(folder: String, thenWaitFor: String) {
+    waitForTag("home")
+    onNode(hasTestTag("shortcut:Downloads")).performClick()
+    waitForTag("file:$folder")
+    onNode(hasTestTag("file:$folder")).performClick()
+    waitForTag(thenWaitFor)
+}
+
+/** Polls [condition] off the main thread, for state outside of Compose. */
+fun waitFor(timeoutMs: Long = 10_000, what: String = "condition", condition: () -> Boolean) {
+    val end = System.currentTimeMillis() + timeoutMs
+    while (!condition()) {
+        if (System.currentTimeMillis() > end) throw AssertionError("Timed out waiting for $what")
+        Thread.sleep(100)
+    }
 }
 
 /**

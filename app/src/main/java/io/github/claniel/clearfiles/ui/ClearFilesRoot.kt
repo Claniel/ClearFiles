@@ -86,7 +86,10 @@ private fun AppNavHost(nav: NavHostController) {
 
     NavHost(navController = nav, startDestination = Routes.HOME) {
         composable(Routes.HOME) {
-            HomeScreen(onOpenFolder = { nav.navigate(Routes.withPath(Routes.BROWSER, it.path)) })
+            HomeScreen(
+                onOpenFolder = { nav.navigate(Routes.withPath(Routes.BROWSER, it.path)) },
+                onOpenFile = ::openFile,
+            )
         }
         composable(Routes.BROWSER, arguments = pathArg) {
             BrowserScreen(onExit = { nav.back() }, onOpenFile = ::openFile)

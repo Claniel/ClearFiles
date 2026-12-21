@@ -10,3 +10,8 @@ screenshots, and you can put them on your own test device with:
 ```bash
 ./scripts/push-samples.sh
 ```
+
+Two files are there to show newer features:
+
+- `Download/Holiday photos.zip` is a small archive for "Extract here" and "Extract to folder".
+- `Download/Insurance policy.pdf` is a made up document protected with the password `1234`.

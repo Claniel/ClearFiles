@@ -1,6 +1,12 @@
 package io.github.claniel.clearfiles.ui
 
+import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.text.format.DateUtils
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -37,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.content.ContextCompat
+import androidx.core.content.edit
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.claniel.clearfiles.R
 import io.github.claniel.clearfiles.ui.components.currentLocale
@@ -49,10 +57,15 @@ import io.github.claniel.clearfiles.data.ConflictRequest
 import io.github.claniel.clearfiles.data.OperationKind
 import io.github.claniel.clearfiles.data.OperationProgress
 import io.github.claniel.clearfiles.data.OperationResult
+import io.github.claniel.clearfiles.data.TransferService
+import io.github.claniel.clearfiles.core.ArchiveProblem
 import kotlinx.coroutines.delay
 import java.io.File
 
-/** Progress and conflict questions for whatever copy, move or delete is running. */
+private const val PREFS = "notifications"
+private const val KEY_ASKED = "asked"
+
+/** Progress and conflict questions for whatever copy, move, delete or ZIP job is running. */
 @Composable
 fun OperationDialogs() {
     val operations = LocalContext.current.app.operations
@@ -69,6 +82,26 @@ fun OperationDialogs() {
         }
     }
 
+    // Android 13 and newer ask before showing notifications. Ask once, when the first job runs,
+    // so the question comes with a reason. A "no" only hides the notification; jobs still run.
+    val context = LocalContext.current
+    val askNotifications = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { }
+    LaunchedEffect(progress != null) {
+        if (progress != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+            if (!granted && !prefs.getBoolean(KEY_ASKED, false)) {
+                prefs.edit { putBoolean(KEY_ASKED, true) }
+                try {
+                    askNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+                } catch (_: ActivityNotFoundException) {
+                    // No permission screen on this device; the job runs without a notification.
+                }
+            }
+        }
+    }
+
     val c = conflict
     if (c != null) {
         ConflictDialog(c, onCancel = operations::cancel)
@@ -81,15 +114,7 @@ fun OperationDialogs() {
 @Composable
 private fun ProgressDialog(p: OperationProgress, onCancel: () -> Unit) {
     val locale = currentLocale()
-    val title = pluralStringResource(
-        when (p.kind) {
-            OperationKind.COPY -> R.plurals.copying_items
-            OperationKind.MOVE -> R.plurals.moving_items
-            OperationKind.DELETE -> R.plurals.deleting_items
-        },
-        p.itemCount,
-        p.itemCount,
-    )
+    val title = pluralStringResource(TransferService.operationTitle(p.kind), p.itemCount, p.itemCount)
     AlertDialog(
         onDismissRequest = {},
         properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
@@ -215,18 +240,27 @@ fun operationMessage(context: Context, r: OperationResult): String {
                 OperationKind.COPY -> R.string.result_copy_stopped
                 OperationKind.MOVE -> R.string.result_move_stopped
                 OperationKind.DELETE -> R.string.result_delete_stopped
+                OperationKind.EXTRACT -> R.string.result_extract_stopped
+                OperationKind.COMPRESS -> R.string.result_compress_stopped
             },
         )
     }
-    val done = res.getQuantityString(
-        when (r.kind) {
-            OperationKind.COPY -> R.plurals.result_copied
-            OperationKind.MOVE -> R.plurals.result_moved
-            OperationKind.DELETE -> R.plurals.result_deleted
-        },
-        r.done,
-        r.done,
-    )
+    r.problem?.let { return context.getString(archiveProblemText(it)) }
+    val output = r.output
+    val done = when {
+        r.kind == OperationKind.COMPRESS && output != null -> context.getString(R.string.result_compressed, output.name)
+        r.kind == OperationKind.EXTRACT && output != null -> context.getString(R.string.result_extracted_to, output.name)
+        r.kind == OperationKind.EXTRACT -> res.getQuantityString(R.plurals.result_extracted, r.done, r.done)
+        else -> res.getQuantityString(
+            when (r.kind) {
+                OperationKind.MOVE -> R.plurals.result_moved
+                OperationKind.DELETE -> R.plurals.result_deleted
+                else -> R.plurals.result_copied
+            },
+            r.done,
+            r.done,
+        )
+    }
     val parts = mutableListOf(done)
     if (r.skipped > 0) parts += res.getQuantityString(R.plurals.result_skipped, r.skipped, r.skipped)
     if (r.failures.isNotEmpty()) {
@@ -243,4 +277,15 @@ fun operationMessage(context: Context, r: OperationResult): String {
         parts += res.getQuantityString(R.plurals.result_failed, r.failures.size, r.failures.size, reason)
     }
     return parts.joinToString(" ")
+}
+
+fun archiveProblemText(problem: ArchiveProblem): Int = when (problem) {
+    ArchiveProblem.UNSAFE_PATH -> R.string.zip_unsafe
+    ArchiveProblem.TOO_BIG -> R.string.zip_too_big
+    ArchiveProblem.TOO_MANY_ENTRIES -> R.string.zip_too_many
+    ArchiveProblem.NOT_A_ZIP -> R.string.zip_broken
+    ArchiveProblem.ENCRYPTED -> R.string.zip_encrypted
+    ArchiveProblem.NO_SPACE -> R.string.zip_no_space
+    ArchiveProblem.READ_FAILED -> R.string.zip_read_failed
+    ArchiveProblem.WRITE_FAILED -> R.string.zip_write_failed
 }

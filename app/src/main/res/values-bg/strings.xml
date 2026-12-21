@@ -139,7 +139,6 @@
     <string name="viewer_position">%1$d от %2$d</string>
     <string name="pdf_page_of">Страница %1$d от %2$d</string>
     <string name="pdf_locked_title">Този PDF е защитен с парола</string>
-    <string name="pdf_locked_body">Вграденият преглед не отваря защитени PDF файлове. Опитайте с друго приложение.</string>
     <string name="pdf_broken_title">PDF файлът не може да се покаже</string>
     <string name="pdf_broken_body">Файлът може да е повреден или да използва функции, които вграденият преглед не поддържа.</string>
     <string name="text_truncated">Показан е първият 1 МБ. Използвайте „Отвори с“, за да видите целия файл.</string>
@@ -211,5 +210,54 @@
     <plurals name="result_failed">
         <item quantity="one">%1$d неуспешен: %2$s.</item>
         <item quantity="other">%1$d неуспешни: %2$s.</item>
+    </plurals>
+
+    <!-- 0.2.0: recent files, ZIP, background jobs, PDF passwords, private folders -->
+    <string name="section_recent">Скорошни файлове</string>
+    <string name="recent_pick_folder">Отворете желаната папка и натиснете „Постави тук“.</string>
+    <string name="action_open">Отвори</string>
+    <string name="action_show_in_folder">Покажи в папката</string>
+    <string name="action_extract_here">Разархивирай тук</string>
+    <string name="action_extract_to_folder">Разархивирай в папка</string>
+    <string name="action_extract_to_named">Разархивирай в „%1$s“</string>
+    <string name="action_compress">Архивирай</string>
+    <string name="restricted_title">Android пази тази папка лична</string>
+    <string name="restricted_body">От Android 11 насам само приложението, на което принадлежи папка в Android/data или Android/obb, може да вижда в нея. Нито един файлов мениджър не може да ги отвори, включително Clear Files. За да видите или изчистите тези данни, отворете Настройки, Приложения, изберете приложението и после Хранилище.</string>
+    <string name="zip_dialog_body">Това е ZIP архив. Разархивирайте го тук или го отворете с друго приложение.</string>
+    <string name="zip_default_name">Архив</string>
+    <string name="dialog_compress_title">Архивиране в ZIP</string>
+    <string name="result_compressed">Създаден е %1$s.</string>
+    <string name="result_extracted_to">Разархивирано в „%1$s“.</string>
+    <string name="result_extract_stopped">Разархивирането е спряно.</string>
+    <string name="result_compress_stopped">Архивирането е спряно. Не е създаден ZIP файл.</string>
+    <string name="zip_unsafe">Този ZIP файл се опитва да сложи файлове извън папката, в която се разархивира. Това е номер на вредните архиви. Нищо не е разархивирано.</string>
+    <string name="zip_too_big">Този ZIP файл би заел твърде много място (над 16 GB или хиляди пъти собствения си размер), като архивна бомба. Нищо не е разархивирано.</string>
+    <string name="zip_too_many">Този ZIP файл има над 50 000 елемента, повече от колкото Clear Files разархивира. Нищо не е разархивирано.</string>
+    <string name="zip_broken">Това не е ZIP файл или е повреден.</string>
+    <string name="zip_encrypted">Този ZIP файл е защитен с парола, а Clear Files още не отваря такива. Опитайте с друго приложение.</string>
+    <string name="zip_no_space">Няма достатъчно свободно място.</string>
+    <string name="zip_read_failed">Някои файлове не можаха да се прочетат.</string>
+    <string name="zip_write_failed">Тук не може да се записва. Хранилището може да е само за четене.</string>
+    <string name="notification_channel">Действия с файлове</string>
+    <string name="notification_channel_description">Напредък при копиране, преместване и ZIP архиви, с бутон за отказ.</string>
+    <string name="notification_working">Работи се…</string>
+    <string name="notification_conflict">Вече има файл със същото име. Отворете Clear Files, за да изберете.</string>
+    <string name="pdf_locked_old_android">Версиите на Android преди 15 не могат да отварят PDF файлове с парола във вградения преглед. Отворете го с друго приложение.</string>
+    <string name="pdf_password_body">Въведете паролата, за да го отворите. Тя се използва само за този файл и не се запазва.</string>
+    <string name="pdf_password_label">Парола</string>
+    <string name="pdf_password_wrong">Грешна парола. Опитайте пак.</string>
+    <string name="pdf_password_show">Покажи паролата</string>
+    <string name="pdf_password_hide">Скрий паролата</string>
+    <plurals name="extracting_items">
+        <item quantity="one">Разархивиране на %d архив</item>
+        <item quantity="other">Разархивиране на %d архива</item>
+    </plurals>
+    <plurals name="compressing_items">
+        <item quantity="one">Архивиране на %d елемент</item>
+        <item quantity="other">Архивиране на %d елемента</item>
+    </plurals>
+    <plurals name="result_extracted">
+        <item quantity="one">Разархивиран е %d елемент.</item>
+        <item quantity="other">Разархивирани са %d елемента.</item>
     </plurals>
 </resources>

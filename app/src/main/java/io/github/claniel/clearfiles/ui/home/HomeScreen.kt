@@ -43,14 +43,18 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -67,13 +71,30 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
 import io.github.claniel.clearfiles.BuildConfig
 import io.github.claniel.clearfiles.R
+import io.github.claniel.clearfiles.app
+import io.github.claniel.clearfiles.core.FileItem
+import io.github.claniel.clearfiles.core.NameResult
+import io.github.claniel.clearfiles.data.FileOpener
+import io.github.claniel.clearfiles.data.renameFile
+import io.github.claniel.clearfiles.data.suggestZipName
+import io.github.claniel.clearfiles.data.zipTarget
+import io.github.claniel.clearfiles.ui.browser.DeleteDialog
+import io.github.claniel.clearfiles.ui.browser.InfoDialog
+import io.github.claniel.clearfiles.ui.browser.ItemAction
+import io.github.claniel.clearfiles.ui.browser.NameDialog
+import io.github.claniel.clearfiles.ui.browser.ZipChoiceDialog
+import io.github.claniel.clearfiles.ui.browser.isZip
+import io.github.claniel.clearfiles.ui.operationMessage
 import io.github.claniel.clearfiles.ui.components.currentLocale
 import io.github.claniel.clearfiles.core.formatSize
 import io.github.claniel.clearfiles.data.StorageVolumes
 import io.github.claniel.clearfiles.data.Volume
 import io.github.claniel.clearfiles.data.VolumeType
+import kotlinx.coroutines.launch
 import java.io.File
 
 private data class Shortcut(val label: Int, val icon: ImageVector, val color: Color, val dir: File)
@@ -92,18 +113,62 @@ private fun shortcuts(): List<Shortcut> {
     ).filter { it.dir.isDirectory }
 }
 
+private sealed interface HomeDialog {
+    data class Zip(val item: FileItem) : HomeDialog
+    data class Rename(val item: FileItem) : HomeDialog
+    data class Delete(val item: FileItem) : HomeDialog
+    data class Info(val item: FileItem) : HomeDialog
+    data class Compress(val item: FileItem) : HomeDialog
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HomeScreen(onOpenFolder: (File) -> Unit) {
+fun HomeScreen(
+    onOpenFolder: (File) -> Unit,
+    onOpenFile: (FileItem) -> Unit,
+    vm: HomeViewModel = viewModel(),
+) {
     val context = LocalContext.current
+    val operations = context.app.operations
     var volumes by remember { mutableStateOf(StorageVolumes.list(context)) }
     var places by remember { mutableStateOf(shortcuts()) }
     var about by remember { mutableStateOf(false) }
+    var dialog by remember { mutableStateOf<HomeDialog?>(null) }
+    val recent by vm.recent.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
         // SD cards and USB drives come and go; refresh the list each time the screen shows.
         volumes = StorageVolumes.list(context)
         places = shortcuts()
+        vm.refresh()
         onPauseOrDispose { }
+    }
+    LaunchedEffect(Unit) {
+        operations.results.collect { result -> snackbar.showSnackbar(operationMessage(context, result)) }
+    }
+    val pickFolder = stringResource(R.string.recent_pick_folder)
+
+    fun open(item: FileItem) {
+        if (item.isZip) dialog = HomeDialog.Zip(item) else onOpenFile(item)
+    }
+
+    fun act(item: FileItem, action: ItemAction) {
+        when (action) {
+            ItemAction.OPEN_WITH -> FileOpener.openWith(context, item.file, chooser = true)
+            ItemAction.SHARE -> FileOpener.share(context, listOf(item.file))
+            ItemAction.SHOW_IN_FOLDER -> item.file.parentFile?.let(onOpenFolder)
+            ItemAction.EXTRACT_HERE -> operations.extract(item.file, here = true)
+            ItemAction.EXTRACT_TO_FOLDER -> operations.extract(item.file, here = false)
+            ItemAction.COMPRESS -> dialog = HomeDialog.Compress(item)
+            ItemAction.RENAME -> dialog = HomeDialog.Rename(item)
+            ItemAction.COPY, ItemAction.MOVE -> {
+                operations.setClip(listOf(item.file), move = action == ItemAction.MOVE)
+                scope.launch { snackbar.showSnackbar(pickFolder) }
+            }
+            ItemAction.DELETE -> dialog = HomeDialog.Delete(item)
+            ItemAction.INFO -> dialog = HomeDialog.Info(item)
+        }
     }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
 
@@ -120,6 +185,7 @@ fun HomeScreen(onOpenFolder: (File) -> Unit) {
                 scrollBehavior = scrollBehavior,
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
     ) { padding ->
         LazyColumn(
             contentPadding = PaddingValues(
@@ -133,6 +199,10 @@ fun HomeScreen(onOpenFolder: (File) -> Unit) {
         ) {
             item { SectionTitle(stringResource(R.string.section_storage)) }
             items(volumes, key = { it.root.path }) { v -> VolumeCard(v) { onOpenFolder(v.root) } }
+            if (recent.isNotEmpty()) {
+                item { SectionTitle(stringResource(R.string.section_recent)) }
+                item { RecentFilesRow(recent, onOpen = ::open, onAction = ::act) }
+            }
             if (places.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.section_quick)) }
                 item {
@@ -153,6 +223,60 @@ fun HomeScreen(onOpenFolder: (File) -> Unit) {
     }
 
     if (about) AboutDialog(onDismiss = { about = false })
+
+    when (val d = dialog) {
+        null -> Unit
+        is HomeDialog.Zip -> ZipChoiceDialog(
+            item = d.item,
+            onExtractHere = {
+                dialog = null
+                operations.extract(d.item.file, here = true)
+            },
+            onExtractToFolder = {
+                dialog = null
+                operations.extract(d.item.file, here = false)
+            },
+            onOpenWith = {
+                dialog = null
+                FileOpener.openWith(context, d.item.file, chooser = true)
+            },
+            onDismiss = { dialog = null },
+        )
+        is HomeDialog.Rename -> NameDialog(
+            title = stringResource(R.string.dialog_rename_title),
+            initial = d.item.name,
+            confirmLabel = stringResource(R.string.action_rename),
+            isDirectory = d.item.isDirectory,
+            onDismiss = { dialog = null },
+            onConfirm = { name ->
+                renameFile(context, d.item.file, name).also { if (it is NameResult.Done) operations.notifyChanged() }
+            },
+        )
+        is HomeDialog.Delete -> DeleteDialog(
+            items = listOf(d.item),
+            onDismiss = { dialog = null },
+            onConfirm = {
+                dialog = null
+                operations.delete(listOf(d.item.file))
+            },
+        )
+        is HomeDialog.Info -> InfoDialog(item = d.item, onDismiss = { dialog = null })
+        is HomeDialog.Compress -> {
+            val dir = d.item.file.parentFile ?: File("/")
+            val fallback = stringResource(R.string.zip_default_name)
+            val initial = remember(d) { suggestZipName(dir, listOf(d.item.file), fallback) }
+            NameDialog(
+                title = stringResource(R.string.dialog_compress_title),
+                initial = initial,
+                confirmLabel = stringResource(R.string.action_compress),
+                isDirectory = false,
+                onDismiss = { dialog = null },
+                onConfirm = { name ->
+                    zipTarget(dir, name).also { if (it is NameResult.Done) operations.compress(listOf(d.item.file), it.file) }
+                },
+            )
+        }
+    }
 }
 
 @Composable
