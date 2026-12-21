@@ -100,6 +100,8 @@ fun ComposeTestRule.scrollListTo(name: String, timeoutMs: Long = 15_000) {
  */
 fun ComposeTestRule.tapOnHome(tag: String) {
     waitForTag("home")
+    // With an SD card or a USB drive in, the shortcuts can start below the bottom of the screen.
+    onNode(hasTestTag("home")).performScrollToNode(hasTestTag(tag))
     waitForTag(tag)
     var last = onNode(hasTestTag(tag)).fetchSemanticsNode().boundsInRoot
     var still = 0
@@ -109,6 +111,8 @@ fun ComposeTestRule.tapOnHome(tag: String) {
         last = now
         still >= 8
     }
+    onNode(hasTestTag("home")).performScrollToNode(hasTestTag(tag))
+    waitForIdle()
     onNode(hasTestTag(tag)).performClick()
 }
 
@@ -145,3 +149,36 @@ fun ComposeTestRule.waitForTagGone(tag: String, timeoutMs: Long = 10_000) {
 
 fun SemanticsNodeInteractionsProvider.exists(tag: String): Boolean =
     onAllNodes(hasTestTag(tag)).fetchSemanticsNodes().isNotEmpty()
+
+/**
+ * If a test is still running after [limitMs], writes the stack of every thread to the log (tag
+ * HangWatch) and ends the test process. A blocked main thread would otherwise hold up the whole
+ * run, because the runner's own timeout can't interrupt a wait for the main thread.
+ */
+class HangWatch(private val limitMs: Long = 300_000) : org.junit.rules.TestRule {
+    override fun apply(base: org.junit.runners.model.Statement, description: org.junit.runner.Description) =
+        object : org.junit.runners.model.Statement() {
+            override fun evaluate() {
+                val done = CountDownLatch(1)
+                Thread {
+                    if (!done.await(limitMs, TimeUnit.MILLISECONDS)) {
+                        android.util.Log.e("HangWatch", "${description.displayName} still running after $limitMs ms")
+                        for ((thread, stack) in Thread.getAllStackTraces()) {
+                            if (stack.isEmpty()) continue
+                            val text = stack.take(40).joinToString("\n") { "    at $it" }
+                            android.util.Log.e("HangWatch", "${thread.name} (${thread.state})\n$text")
+                        }
+                        android.os.Process.killProcess(android.os.Process.myPid())
+                    }
+                }.apply {
+                    isDaemon = true
+                    start()
+                }
+                try {
+                    base.evaluate()
+                } finally {
+                    done.countDown()
+                }
+            }
+        }
+}

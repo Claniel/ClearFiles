@@ -153,20 +153,29 @@ class FileOperations(private val context: Context, private val scope: CoroutineS
     fun paste(destination: File) {
         val clip = _clip.value ?: return
         if (isBusy) return
-        val kind = if (clip.move) OperationKind.MOVE else OperationKind.COPY
-        launch(kind, clip.files.size) {
+        transfer(clip.files, destination, clip.move)
+        _clip.value = null
+    }
+
+    /**
+     * Copies or moves [files] into [destination], also from one storage to another (a move across
+     * storage is a copy and then a delete; the original stays if the copy fails).
+     */
+    fun transfer(files: List<File>, destination: File, move: Boolean) {
+        if (files.isEmpty() || isBusy) return
+        val kind = if (move) OperationKind.MOVE else OperationKind.COPY
+        launch(kind, files.size) {
             val transfer = FileTransfer(
-                sources = clip.files,
+                sources = files,
                 destination = destination,
-                move = clip.move,
+                move = move,
                 resolver = askUser,
-                onProgress = { publish(kind, clip.files.size, it) },
+                onProgress = { publish(kind, files.size, it) },
             )
             val r = withContext(Dispatchers.IO) { transfer.run() }
             withContext(Dispatchers.IO) {
-                MediaIndex.update(context, r.done + if (clip.move) clip.files else emptyList())
+                MediaIndex.update(context, r.done + if (move) files else emptyList())
             }
-            _clip.value = null
             OperationResult(kind, r.done.size, r.skipped, r.failures, cancelled = false)
         }
     }

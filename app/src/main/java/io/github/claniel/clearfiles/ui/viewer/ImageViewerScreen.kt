@@ -187,8 +187,11 @@ private fun ImagePager(list: List<FileItem>, vm: ImageViewerViewModel, onBack: (
             IconButton(onClick = { FileOpener.share(context, listOf(current.file)) }) {
                 Icon(Icons.Outlined.Share, stringResource(R.string.action_share), tint = Color.White)
             }
-            IconButton(onClick = { FileOpener.openWith(context, current.file, chooser = true) }) {
-                Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.action_open_with), tint = Color.White)
+            IconButton(
+                onClick = { FileOpener.openWith(context, current.file, chooser = true) },
+                modifier = Modifier.testTag("open_with_other_app"),
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.action_open_with_other_app), tint = Color.White)
             }
             IconButton(onClick = { showInfo = true }) {
                 Icon(Icons.Outlined.Info, stringResource(R.string.action_info), tint = Color.White)

@@ -14,6 +14,8 @@ data class ViewSettings(
     val mode: ViewMode = ViewMode.LIST,
     val sort: SortSpec = SortSpec(),
     val showHidden: Boolean = false,
+    /** The "no ads, no tracking" card on Home was closed. The same words stay under About. */
+    val privacyNoteHidden: Boolean = false,
 )
 
 /** Remembers how the user likes to see folders. Kept in plain shared preferences on the phone. */
@@ -30,6 +32,7 @@ class ViewSettingsStore(context: Context) {
             foldersFirst = prefs.getBoolean(KEY_FOLDERS_FIRST, true),
         ),
         showHidden = prefs.getBoolean(KEY_HIDDEN, false),
+        privacyNoteHidden = prefs.getBoolean(KEY_PRIVACY_NOTE_HIDDEN, false),
     )
 
     fun update(change: (ViewSettings) -> ViewSettings) {
@@ -41,6 +44,7 @@ class ViewSettingsStore(context: Context) {
             putBoolean(KEY_ASC, next.sort.ascending)
             putBoolean(KEY_FOLDERS_FIRST, next.sort.foldersFirst)
             putBoolean(KEY_HIDDEN, next.showHidden)
+            putBoolean(KEY_PRIVACY_NOTE_HIDDEN, next.privacyNoteHidden)
         }
     }
 
@@ -53,5 +57,6 @@ class ViewSettingsStore(context: Context) {
         const val KEY_ASC = "ascending"
         const val KEY_FOLDERS_FIRST = "folders_first"
         const val KEY_HIDDEN = "show_hidden"
+        const val KEY_PRIVACY_NOTE_HIDDEN = "privacy_note_hidden"
     }
 }

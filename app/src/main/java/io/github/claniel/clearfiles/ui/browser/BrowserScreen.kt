@@ -102,6 +102,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material.icons.outlined.CopyAll
+import androidx.compose.material.icons.outlined.DriveFolderUpload
+import io.github.claniel.clearfiles.ui.components.DestinationPicker
 import io.github.claniel.clearfiles.R
 import io.github.claniel.clearfiles.app
 import io.github.claniel.clearfiles.core.FileItem
@@ -118,6 +121,7 @@ private sealed interface BrowserDialog {
     data class Info(val item: FileItem) : BrowserDialog
     data class Zip(val item: FileItem) : BrowserDialog
     data class Compress(val items: List<FileItem>) : BrowserDialog
+    data class Destination(val items: List<FileItem>, val move: Boolean) : BrowserDialog
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -173,6 +177,8 @@ fun BrowserScreen(
             ItemAction.RENAME -> dialog = BrowserDialog.Rename(item)
             ItemAction.COPY -> vm.copy(listOf(item), move = false)
             ItemAction.MOVE -> vm.copy(listOf(item), move = true)
+            ItemAction.COPY_TO -> dialog = BrowserDialog.Destination(listOf(item), move = false)
+            ItemAction.MOVE_TO -> dialog = BrowserDialog.Destination(listOf(item), move = true)
             ItemAction.DELETE -> dialog = BrowserDialog.Delete(listOf(item))
             ItemAction.INFO -> dialog = BrowserDialog.Info(item)
             ItemAction.EXTRACT_HERE -> vm.extract(item, here = true)
@@ -233,6 +239,8 @@ fun BrowserScreen(
                         state.selectedItems.singleOrNull()?.let { FileOpener.openWith(context, it.file, chooser = true) }
                     },
                     onCompress = { dialog = BrowserDialog.Compress(state.selectedItems) },
+                    onCopyTo = { dialog = BrowserDialog.Destination(state.selectedItems, move = false) },
+                    onMoveTo = { dialog = BrowserDialog.Destination(state.selectedItems, move = true) },
                 )
                 state.clip != null && state.search == null -> PasteBar(
                     count = state.clip!!.files.size,
@@ -394,6 +402,16 @@ fun BrowserScreen(
                 onConfirm = { name -> vm.compress(d.items, name) },
             )
         }
+        is BrowserDialog.Destination -> DestinationPicker(
+            move = d.move,
+            count = d.items.size,
+            showHidden = state.settings.showHidden,
+            onPick = { target ->
+                dialog = null
+                vm.transfer(d.items, target, d.move)
+            },
+            onDismiss = { dialog = null },
+        )
     }
 }
 
@@ -621,6 +639,8 @@ private fun SelectionBottomBar(
     onInfo: () -> Unit,
     onOpenWith: () -> Unit,
     onCompress: () -> Unit,
+    onCopyTo: () -> Unit,
+    onMoveTo: () -> Unit,
 ) {
     val single = selected.singleOrNull()
     val anyFile = selected.any { !it.isDirectory }
@@ -634,6 +654,18 @@ private fun SelectionBottomBar(
             Box {
                 BarAction(Icons.Outlined.MoreVert, stringResource(R.string.action_more), { more = true }, "bar_more")
                 DropdownMenu(expanded = more, onDismissRequest = { more = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_copy_to)) },
+                        leadingIcon = { Icon(Icons.Outlined.CopyAll, null) },
+                        onClick = { more = false; onCopyTo() },
+                        modifier = Modifier.testTag("bar_copy_to"),
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.action_move_to)) },
+                        leadingIcon = { Icon(Icons.Outlined.DriveFolderUpload, null) },
+                        onClick = { more = false; onMoveTo() },
+                        modifier = Modifier.testTag("bar_move_to"),
+                    )
                     DropdownMenuItem(
                         text = { Text(stringResource(R.string.action_compress)) },
                         leadingIcon = { Icon(Icons.Outlined.FolderZip, null) },
@@ -649,7 +681,7 @@ private fun SelectionBottomBar(
                     }
                     if (single?.isDirectory == false) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(R.string.action_open_with)) },
+                            text = { Text(stringResource(R.string.action_open_with_other_app)) },
                             leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null) },
                             onClick = { more = false; onOpenWith() },
                         )

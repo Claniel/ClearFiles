@@ -248,6 +248,11 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
 
     fun clearClip() = operations.clearClip()
 
+    fun transfer(items: List<FileItem>, destination: File, move: Boolean) {
+        operations.transfer(items.map { it.file }, destination, move)
+        clearSelection()
+    }
+
     fun paste() = operations.paste(_state.value.dir)
 
     fun delete(items: List<FileItem>) {

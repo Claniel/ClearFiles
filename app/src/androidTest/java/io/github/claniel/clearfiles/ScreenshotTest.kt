@@ -28,7 +28,7 @@ class ScreenshotTest {
             // The sample files got their dates after they were copied over; let the media index
             // see those dates, so "Recent files" shows the right ones.
             val storage = Environment.getExternalStorageDirectory()
-            val samples = listOf("DCIM", "Documents", "Download", "Music", "Pictures")
+            val samples = listOf("DCIM", "Documents", "Download", "Movies", "Music", "Pictures")
                 .flatMap { File(storage, it).walkTopDown().filter { f -> f.isFile }.toList() }
             rescan(samples)
         }
@@ -37,7 +37,8 @@ class ScreenshotTest {
         val OUT = File(Environment.getExternalStorageDirectory(), ".clearfiles-screenshots")
     }
 
-    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val hangWatch = HangWatch(limitMs = 600_000)
+    @get:Rule(order = 1) val rule = createAndroidComposeRule<MainActivity>()
 
     private val camera = File(Environment.getExternalStorageDirectory(), "DCIM/Camera")
     private val downloads = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS)
@@ -158,5 +159,54 @@ class ScreenshotTest {
         rule.waitForTag("file:Notes")
         shot("09-dark", settle = 2000)
         shell("cmd uimode night no")
+    }
+
+    /** The player, the music notification and the document reader, on the sample files. */
+    @Test fun capturePlayerAndDocumentScreenshots() {
+        val storage = Environment.getExternalStorageDirectory()
+        assumeTrue("sample files are not on this device", File(storage, "Movies/Mountain morning.mp4").exists())
+        val app = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as ClearFilesApplication
+        app.settings.update { it.copy(mode = io.github.claniel.clearfiles.data.ViewMode.LIST, showHidden = false) }
+        enterDemoMode()
+
+        rule.tapOnHome("shortcut:Movies")
+        open("Mountain morning.mp4")
+        rule.waitForTag("video_player")
+        // The first subtitle shows from half a second to 3.5 seconds; the controls hide after 3.5.
+        rule.waitForTag("subtitle", timeoutMs = 20_000)
+        shot("17-video-player", settle = 300)
+        rule.pressBack()
+        rule.waitForTag("file:Mountain morning.mp4")
+        rule.pressBack() // Home
+
+        rule.tapOnHome("shortcut:Music")
+        open("Morning walk.mp3")
+        rule.waitForTag("audio_player")
+        rule.waitForText("Morning walk", timeoutMs = 15_000)
+        Thread.sleep(2000)
+        // The time under the seek bar ticks on the test clock, which only moves when told to.
+        rule.mainClock.advanceTimeBy(1000)
+        shot("18-music-player", settle = 500)
+        shell("cmd statusbar expand-notifications")
+        Thread.sleep(2500)
+        val shade = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
+        File(OUT, "19-music-notification.png").outputStream().use { shade.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        shell("cmd statusbar collapse")
+        Thread.sleep(800)
+        rule.onNodeWithTag("play_pause").performClick()
+        rule.pressBack()
+        rule.waitForTag("file:Morning walk.mp3")
+        rule.pressBack() // Home
+
+        rule.tapOnHome("shortcut:Documents")
+        open("Mountain weekend.docx")
+        rule.waitForTag("doc_blocks", timeoutMs = 20_000)
+        shot("20-word-document", settle = 1500)
+        rule.pressBack()
+        open("Trip budget.xlsx")
+        rule.waitForTag("sheet_grid", timeoutMs = 20_000)
+        shot("21-spreadsheet")
+        rule.pressBack()
+        rule.waitForTag("file:Trip budget.xlsx")
     }
 }

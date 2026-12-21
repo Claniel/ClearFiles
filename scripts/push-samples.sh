@@ -34,6 +34,13 @@ Download/Lemon pasta recipe.pdf|202612111820
 Download/settings-backup.json|202612031012
 Download/Insurance policy.pdf|202610020915
 Music/Morning walk.mp3|202611280830
+Music/Evening light.mp3|202611290830
+Movies/Mountain morning.mp4|202611150900
+Movies/Mountain morning.srt|202611150900
+Documents/Mountain weekend.docx|202611201900
+Documents/Trip budget.xlsx|202611211000
+Documents/Trip slides.pptx|202611221015
+Documents/Contacts.csv|202611100930
 LIST
 
 # A few files changed in the last days, for "Recent files" on the home screen: path|minutes ago
