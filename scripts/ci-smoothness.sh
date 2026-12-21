@@ -17,6 +17,12 @@ adb shell settings put system screen_off_timeout 1800000 || true
 for s in window_animation_scale transition_animation_scale animator_duration_scale; do
   adb shell settings put global "$s" 1
 done
+# The one time "Viewing full screen" tip would catch the first back press in the video player.
+adb shell settings put secure immersive_mode_confirmations confirmed || true
+# The cloud emulator draws in software. A smaller screen with the same layout in dp (a quarter of
+# the pixels) keeps the drawing itself from being all that is measured. Same for both builds.
+adb shell wm size 540x1200
+adb shell wm density 210
 # Gesture navigation, as on most phones since Android 10.
 if [ "$api" -ge 29 ]; then
   adb shell cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural || true

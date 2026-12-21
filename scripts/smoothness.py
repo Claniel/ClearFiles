@@ -35,7 +35,10 @@ ACTIVITY = PKG + "/.MainActivity"
 REFRESH_MS = 1000 / 60
 SAMPLES = Path(__file__).resolve().parent.parent / "testdata" / "sample-storage"
 
-PHOTO = r"IMG_\d{8}_\d{6}(_\d+)?\.jpg"
+# Anchored: the row's menu button is described as "More options for IMG_...", and a tap there
+# opens the menu instead of the photo.
+PHOTO = r"^IMG_\d{8}_\d{6}(_\d+)?\.jpg"
+TMP = "/data/local/tmp"  # outside shared storage, so nothing shows up in Recent files
 
 
 def log(*args):
@@ -68,9 +71,9 @@ def screen_size():
 def nodes():
     """Everything on screen with text or a description, as (text, bounds)."""
     for _ in range(5):
-        out = sh("uiautomator dump /sdcard/window.xml", timeout=60, check=False)
+        out = sh(f"uiautomator dump {TMP}/window.xml", timeout=60, check=False)
         if "dumped" in out:
-            xml = run(["adb", "exec-out", "cat", "/sdcard/window.xml"], check=False)
+            xml = run(["adb", "exec-out", "cat", f"{TMP}/window.xml"], check=False)
             try:
                 root = ET.fromstring(xml)
             except ET.ParseError:
@@ -288,7 +291,7 @@ def measure(args):
                 if film:
                     rec = subprocess.Popen(
                         ["adb", "shell", f"screenrecord --time-limit 5 --size {w // 2}x{h // 2} "
-                                         f"--bit-rate 4000000 /sdcard/back.mp4"],
+                                         f"--bit-rate 4000000 {TMP}/back.mp4"],
                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                     time.sleep(1.2)
                 back(method, w, h)
@@ -299,7 +302,7 @@ def measure(args):
                         rec.wait(timeout=30)
                     except subprocess.TimeoutExpired:
                         rec.kill()
-                    run(["adb", "pull", "/sdcard/back.mp4", str(out / "films" / f"{args.label}-{slug}.mp4")],
+                    run(["adb", "pull", f"{TMP}/back.mp4", str(out / "films" / f"{args.label}-{slug}.mp4")],
                         check=False)
                 (out / "raw" / f"{args.label}-{slug}-{rep}.txt").write_text(text)
                 ok = on_screen(*expect)
@@ -310,8 +313,8 @@ def measure(args):
                     reps.append({"frames": frames, "span_ms": span, "summary": summary, "ok": ok})
             except Exception as e:  # one bad round must not stop the rest
                 log(f"{args.label} | {name} | round {rep} failed: {e}")
-                run(["adb", "shell", f"screencap -p /sdcard/fail.png"], check=False)
-                run(["adb", "pull", "/sdcard/fail.png", str(out / "raw" / f"{args.label}-{slug}-{rep}-fail.png")],
+                run(["adb", "shell", f"screencap -p {TMP}/fail.png"], check=False)
+                run(["adb", "pull", f"{TMP}/fail.png", str(out / "raw" / f"{args.label}-{slug}-{rep}-fail.png")],
                     check=False)
                 if not film:
                     reps.append({"frames": [], "span_ms": 0, "summary": {}, "ok": False, "error": str(e)})
