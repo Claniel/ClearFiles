@@ -99,7 +99,7 @@ import kotlinx.coroutines.launch
 import java.io.File
 
 /** The folders offered under Quick access. */
-internal enum class QuickFolder(val label: Int, val icon: ImageVector, val color: Color) {
+enum class QuickFolder(val label: Int, val icon: ImageVector, val color: Color) {
     DOWNLOADS(R.string.shortcut_downloads, Icons.Outlined.Download, Color(0xFF3F7FD8)),
     CAMERA(R.string.shortcut_camera, Icons.Outlined.PhotoCamera, Color(0xFFD9534F)),
     PICTURES(R.string.shortcut_pictures, Icons.Outlined.Image, Color(0xFF2E9E5B)),
@@ -112,7 +112,7 @@ internal enum class QuickFolder(val label: Int, val icon: ImageVector, val color
  * Quick access folders that exist, Downloads first. Downloads is always offered, since it is
  * where most files arrive; on a phone without the folder it is made when tapped. Reads the disk.
  */
-internal fun quickFolders(): List<Pair<QuickFolder, File>> {
+fun quickFolders(): List<Pair<QuickFolder, File>> {
     fun pub(type: String) = Environment.getExternalStoragePublicDirectory(type)
     val download = pub(Environment.DIRECTORY_DOWNLOADS)
     val downloads = if (download.isDirectory) download else File(download.parentFile, "Downloads").takeIf { it.isDirectory } ?: download
