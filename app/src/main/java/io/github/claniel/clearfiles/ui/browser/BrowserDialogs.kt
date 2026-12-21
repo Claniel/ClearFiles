@@ -105,9 +105,13 @@ fun NameDialog(
             OutlinedTextField(
                 value = value,
                 onValueChange = {
+                    // The keyboard also reports cursor and composing changes; only a real edit
+                    // clears the message, or it could vanish right after it appears.
+                    if (it.text != value.text) {
+                        problem = null
+                        failed = false
+                    }
                     value = it
-                    problem = null
-                    failed = false
                 },
                 singleLine = true,
                 label = { Text(stringResource(R.string.label_name)) },

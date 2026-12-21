@@ -10,6 +10,11 @@ until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = "1" ]; do sleep
 # would steal the focus from the app under test. Don't show them.
 adb shell settings put global hide_error_dialogs 1 || true
 adb shell input keyevent 82 || true
+# Shared storage is mounted a little after boot; wait until it takes writes.
+for _ in $(seq 90); do
+  adb shell "touch /sdcard/Download/.probe && rm /sdcard/Download/.probe" >/dev/null 2>&1 && break
+  sleep 2
+done
 
 if [ "$api" -ge 31 ]; then
   # Sample files for the walkthrough, and a teal system color so the dynamic theme matches the icon.
