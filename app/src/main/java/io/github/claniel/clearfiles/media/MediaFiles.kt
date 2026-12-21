@@ -61,7 +61,8 @@ object MediaFiles {
     fun audioItem(file: File): MediaItem = MediaItem.Builder()
         .setMediaId(file.path)
         .setUri(Uri.fromFile(file))
-        .setMediaMetadata(MediaMetadata.Builder().setTitle(file.nameWithoutExtension).setDisplayTitle(file.nameWithoutExtension).build())
+        // Only a display title: a title set here would hide the one stored in the song's tags.
+        .setMediaMetadata(MediaMetadata.Builder().setDisplayTitle(file.nameWithoutExtension).build())
         .build()
 }
 

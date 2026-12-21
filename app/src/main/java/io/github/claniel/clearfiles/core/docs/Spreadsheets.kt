@@ -263,9 +263,74 @@ object CellFormat {
             (if (grouping) "#,##0" else "0") + (if (decimals > 0) "." + "0".repeat(decimals) else "")
         }
         // Spreadsheets round halves away from zero (2.5 to 3), not to the even neighbour.
-        val text = DecimalFormat(pattern, symbols).apply { roundingMode = RoundingMode.HALF_UP }.format(number)
-        return if (percent) "$text%" else text
+        val (prefix, suffix) = affixes(section)
+        val negative = number < 0 && prefix.isNotEmpty()
+        val text = DecimalFormat(pattern, symbols).apply { roundingMode = RoundingMode.HALF_UP }
+            .format(if (negative) -number else number)
+        return (if (negative) "-" else "") + prefix + text + (if (percent) "%" else "") + suffix
     }
+
+    /**
+     * The text a number format shows before and after the number: quoted text, escaped
+     * characters, currency symbols like `[$€-407]`, and the few characters Excel shows as they are.
+     */
+    internal fun affixes(section: String): Pair<String, String> {
+        val prefix = StringBuilder()
+        val suffix = StringBuilder()
+        var seenDigit = false
+        fun add(text: CharSequence) {
+            (if (seenDigit) suffix else prefix).append(text)
+        }
+        var i = 0
+        while (i < section.length) {
+            val c = section[i]
+            when {
+                c == '"' -> {
+                    val end = section.indexOf('"', i + 1).let { if (it < 0) section.length else it }
+                    add(section.substring(i + 1, end))
+                    i = end + 1
+                    continue
+                }
+                c == '\\' && i + 1 < section.length -> {
+                    add(section[i + 1].toString())
+                    i += 2
+                    continue
+                }
+                c == '[' -> {
+                    val end = section.indexOf(']', i + 1).let { if (it < 0) section.length else it }
+                    val inner = section.substring(i + 1, end)
+                    if (inner.startsWith("$")) add(inner.drop(1).substringBefore('-'))
+                    i = end + 1
+                    continue
+                }
+                c == '_' -> {
+                    add(" ")
+                    i += 2
+                    continue
+                }
+                c == '*' -> {
+                    i += 2
+                    continue
+                }
+                (c == 'E' || c == 'e') && i + 1 < section.length && (section[i + 1] == '+' || section[i + 1] == '-') -> {
+                    i += 2
+                    continue
+                }
+                c == '0' || c == '#' || c == '?' -> {
+                    // Text between two digit places is not an affix.
+                    seenDigit = true
+                    suffix.setLength(0)
+                }
+                c == '.' || c == ',' || c == '%' -> Unit
+                c in AFFIX_CHARS -> add(c.toString())
+                else -> Unit
+            }
+            i++
+        }
+        return prefix.toString().trimStart() to suffix.toString().trimEnd()
+    }
+
+    private const val AFFIX_CHARS = "$-+/():!^&'~{}<>= \u20ac\u00a3\u00a5"
 
     /** Excel's "General": whole numbers as they are, others with up to 10 significant digits. */
     fun general(value: Double, locale: Locale): String {

@@ -101,7 +101,10 @@ private fun AppNavHost(nav: NavHostController) {
     // Tapping the music notification shows the player.
     val openPlayer by context.app.openPlayer.collectAsStateWithLifecycle()
     LaunchedEffect(openPlayer) {
-        if (openPlayer != 0L && nav.currentDestination?.route != Routes.AUDIO) nav.navigate(Routes.withPath(Routes.AUDIO, ""))
+        if (openPlayer == 0L) return@LaunchedEffect
+        // Handled once: a rotation later must not open the player again.
+        context.app.openPlayer.value = 0L
+        if (nav.currentDestination?.route != Routes.AUDIO) nav.navigate(Routes.withPath(Routes.AUDIO, ""))
     }
 
     NavHost(navController = nav, startDestination = Routes.HOME) {

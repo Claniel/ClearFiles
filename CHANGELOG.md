@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+- Built in player for videos and music, so they no longer ask for another app. Videos play full screen with a seek bar, double tap to jump 10 seconds, a rotation lock, `.srt` subtitles next to the video, and they continue where you stopped. Music shows the title, artist and cover, plays the songs in the same folder one after the other, and keeps playing in the background with controls in the notification and on the lock screen.
+- Document reader for Word, Excel and PowerPoint files (.docx, .xlsx, .pptx), their OpenDocument cousins (.odt, .ods, .odp) and CSV files. Read only and offline; old .doc, .xls and .ppt files offer another app.
+- Text files: search with highlighted matches, and a simple editor with Save, Save as and a question before leaving with unsaved changes.
+- "Open with another app" in every viewer and in the player.
+- Copy to and Move to: pick a folder on the phone, an SD card or a USB drive in one step, besides copy and paste.
+- Memory cards on Android 11 and newer work like the phone's own storage. On Android 8 to 10 the card can be read and copied from; writing to it is not supported there yet, and Copy to explains why.
+- The privacy note on the home screen can be hidden. Its text stays in About.
+- Bulgarian translation for everything new.
+
 ## 0.2.1 (2026-12-21)
 
 - Back now returns to where you came from, for example Home after opening a shortcut. This works for the system back button and gesture and for the arrow in the top bar, also after a breadcrumb jump and when coming back from a folder found in search. Breadcrumbs still go to the real parent folder.

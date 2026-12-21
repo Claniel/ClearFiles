@@ -246,9 +246,9 @@ class DocumentReaderTest {
         assertEquals(listOf("Costs", "Notes"), book.sheets.map { it.name })
         val rows = book.sheets[0].rows
         assertEquals(listOf("Item", "Price"), rows[0])
-        assertEquals(listOf("Tent big", "1,234.50", "2023-03-15"), rows[1])
+        assertEquals(listOf("Tent big", "1,234.50 EUR", "2023-03-15"), rows[1])
         assertEquals(emptyList<String>(), rows[2])
-        assertEquals(listOf("Total", "1,234.50", "25.60%", "TRUE", "0.3", "Item!", "#DIV/0!"), rows[3])
+        assertEquals(listOf("Total", "1,234.50 EUR", "25.60%", "TRUE", "0.3", "Item!", "#DIV/0!"), rows[3])
         assertEquals(listOf("", "Bring a map"), book.sheets[1].rows[0])
         assertEquals(7, book.sheets[0].columnCount)
     }
@@ -440,6 +440,11 @@ class DocumentReaderTest {
         assertEquals("18:30", CellFormat.format(0.770833333, 165, "h:mm", false, us))
         assertEquals("1900-01-01", CellFormat.format(1.0, 14, null, false, us))
         assertEquals("1904-01-02", CellFormat.format(1.0, 14, null, true, us))
+        assertEquals("\$1,234.50", CellFormat.format(1234.5, 164, "\"\$\"#,##0.00", false, us))
+        assertEquals("-\$5.00", CellFormat.format(-5.0, 164, "\$0.00", false, us))
+        assertEquals("\u20ac 1.234,50", CellFormat.format(1234.5, 164, "[\$\u20ac-407] #,##0.00", false, Locale.GERMANY))
+        assertEquals("\$1,234.50", CellFormat.format(1234.5, 44, "_(\"\$\"* #,##0.00_)", false, us))
+        assertEquals("12 days", CellFormat.format(12.0, 164, "0 \"days\"", false, us))
         assertTrue(CellFormat.isDateFormat("[\$-409]mmmm d, yyyy"))
         assertFalse(CellFormat.isDateFormat("#,##0.00 \"days\""))
         assertEquals(listOf("A", "Z", "AA", "ZZ", "AAA"), listOf(0, 25, 26, 701, 702).map(::columnName))

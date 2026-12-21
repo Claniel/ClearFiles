@@ -5,6 +5,7 @@ import android.content.Intent
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
+import androidx.media3.common.MediaMetadata
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.session.DefaultMediaNotificationProvider
@@ -41,13 +42,19 @@ class PlaybackService : MediaSessionService() {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
         session = MediaSession.Builder(this, player).setSessionActivity(open).build()
-        setMediaNotificationProvider(
-            DefaultMediaNotificationProvider.Builder(this)
-                .setChannelId(CHANNEL_ID)
-                .setChannelName(R.string.player_channel)
-                .build()
-                .apply { setSmallIcon(R.drawable.ic_stat_clearfiles) },
-        )
+        setMediaNotificationProvider(NotificationProvider(this).apply { setSmallIcon(R.drawable.ic_stat_clearfiles) })
+    }
+
+    /** The song's title from its tags, or else the file name. */
+    @OptIn(UnstableApi::class)
+    private class NotificationProvider(service: PlaybackService) : DefaultMediaNotificationProvider(
+        service,
+        { DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID },
+        CHANNEL_ID,
+        R.string.player_channel,
+    ) {
+        override fun getNotificationContentTitle(metadata: MediaMetadata): CharSequence? =
+            metadata.title ?: metadata.displayTitle
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session

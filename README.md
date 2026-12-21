@@ -19,13 +19,13 @@
   <a href="#build-it-yourself">Build it yourself</a>
 </p>
 
-Open your files, see what is there, make folders, copy and move things, unpack ZIP files, and look at photos, PDFs and text files. That is the whole idea. No pop ups, no "cleaner" upsell, no account, nothing in the way.
+Open your files, see what is there, make folders, copy and move things (also to and from a memory card), unpack ZIP files, play videos and music, and read photos, PDFs, Word and Excel files and text. That is the whole idea. No pop ups, no "cleaner" upsell, no account, nothing in the way.
 
 ## The promise
 
 **Clear Files does not have the internet permission.** Android itself blocks it from connecting to anything, so it can't show ads, can't track you and can't send your files anywhere. This is not a setting that could change later by accident: every build is checked in CI and fails if the permission ever shows up.
 
-There is no analytics library, no crash reporter and no "phone home" of any kind. Thumbnails, the PDF viewer and search all work on the phone itself.
+There is no analytics library, no crash reporter and no "phone home" of any kind. Thumbnails, the player, the PDF and document viewers and search all work on the phone itself.
 
 ## Screenshots
 
@@ -48,6 +48,18 @@ There is no analytics library, no crash reporter and no "phone home" of any kind
     <td><img src="docs/screenshots/08-text-viewer.png" width="200" alt="Text viewer with line numbers"></td>
     <td><img src="docs/screenshots/09-dark.png" width="200" alt="Dark theme"></td>
   </tr>
+  <tr>
+    <td><img src="docs/screenshots/17-video-player.png" width="200" alt="Video player with subtitles"></td>
+    <td><img src="docs/screenshots/18-music-player.png" width="200" alt="Music player with the album cover"></td>
+    <td><img src="docs/screenshots/19-music-notification.png" width="200" alt="Music controls in the notification"></td>
+    <td><img src="docs/screenshots/20-word-document.png" width="200" alt="A Word document in the document reader"></td>
+  </tr>
+  <tr>
+    <td><img src="docs/screenshots/21-spreadsheet.png" width="200" alt="A spreadsheet with sheet tabs"></td>
+    <td><img src="docs/screenshots/16-copy-to.png" width="200" alt="Copy to: pick the phone or the SD card"></td>
+    <td><img src="docs/screenshots/15-sd-card.png" width="200" alt="Home with an SD card and its free space"></td>
+    <td></td>
+  </tr>
 </table>
 
 These are real screenshots of the app, taken automatically by the [Emulator workflow](.github/workflows/emulator.yml) on an Android emulator with the sample files in [`testdata/sample-storage`](testdata/sample-storage).
@@ -67,9 +79,10 @@ These are real screenshots of the app, taken automatically by the [Emulator work
 - New folder, rename, delete (always with a confirmation)
 - Long press to select several items
 - Copy, move and paste with a progress bar and a cancel button
+- Copy to and Move to: pick a folder on the phone, an SD card or a USB drive. Moving to another storage copies first and removes the original only when its copy is complete
 - Long jobs keep going when you leave the app, with a progress notification and a Cancel button in it
 - When a name already exists: skip, replace or keep both, with "do the same for all"
-- Share files, or open them with any other app
+- Share files, or open them with another app (every viewer and the player have an "Open with another app" button too)
 - File info: size (also for whole folders), date, type, location, photo dimensions
 - Search names in the current folder and every folder inside it, with `*` and `?` wildcards
 
@@ -79,16 +92,31 @@ These are real screenshots of the app, taken automatically by the [Emulator work
 - Progress and cancel like any copy; a cancelled or failed job leaves nothing half done behind
 - Safe with hostile archives: entries that try to escape the folder (`../` or absolute paths) are refused before anything is written, and archive bombs are stopped by limits on size (16 GB, or a thousand times the packed size) and on the number of entries (50,000), each with a clear message
 
+**Play, built in**
+- Video: full screen, play and pause, a seek bar, double tap left or right to jump 10 seconds, lock the rotation or let it follow the phone. The screen stays on while it plays
+- Subtitles from an `.srt` file next to the video with the same name (`Holiday.mp4` and `Holiday.srt`, or `Holiday.en.srt`)
+- Videos longer than a minute continue where you stopped them
+- Music: title, artist and cover from the file, next and previous through the songs in the same folder
+- Music keeps playing when you leave the app or lock the phone, with controls in the notification and on the lock screen. It pauses when headphones are unplugged, and for calls and other apps that play sound
+- Plays mp4, mkv, webm, 3gp, mp3, m4a, aac, flac, ogg, opus and wav. A file the player can't play says so and offers another app
+
 **View, built in**
 - Photos: pinch to zoom, double tap, swipe to the next photo in the folder
 - PDFs: scroll through the pages, pinch to zoom; PDFs with a password ask for it (Android 15 and newer)
-- Text and code: line numbers, monospaced, line wrapping on or off
-- Videos, music and everything else open in the app you already use for them
+- Word (.docx) and OpenDocument text (.odt): headings, bold, italic and underline, lists, tables and pictures
+- Excel (.xlsx) and OpenDocument spreadsheets (.ods): sheet tabs and a grid, with numbers, dates and percentages shown the way the file formats them. Formulas show their last calculated value
+- PowerPoint (.pptx) and OpenDocument presentations (.odp): the text and pictures of each slide, one after the other
+- CSV and TSV files as a table, with "Edit as text"
+- Documents are read on the phone and never load anything from outside the file. Hostile files are refused: no DTDs or external entities, and the same size and entry limits as for ZIP files
+- Text and code: line numbers, monospaced, line wrapping on or off, search with the matches highlighted
+- Edit plain text files (txt, md, json, csv, log and other text) up to 512 KB, with Save, Save as, and a question before leaving with unsaved changes
+- APKs, other archives and unknown files open in the app you pick
 
 **Feels right**
 - Material 3 with your phone's colors (Android 12 and newer), light and dark theme
 - Big touch targets, no clutter
-- Small: the APK is under 2 MB
+- The note about privacy on the home screen can be hidden; it stays in About
+- Small: the APK is under APK_SIZE
 - Translations: English, Bulgarian
 
 ## Download
@@ -116,8 +144,10 @@ This is the complete list. You can confirm it in the [manifest](app/src/main/And
 | Install apps | Only used when you tap an APK file, so Android can offer to install it. Android still asks you first. |
 | Notifications (Android 13 and newer) | Shows the progress of a long copy, move or ZIP job with a Cancel button. Asked once, the first time such a job runs. If you say no, jobs still run, just without the notification. |
 | Run in the foreground (data sync) | Keeps a long copy, move or ZIP job going while you use other apps. It only runs while a job does and stops by itself. |
+| Run in the foreground (media playback) | Keeps music playing when you leave the app or lock the phone, with the music notification and lock screen controls. Android shows those controls without asking for the notification permission. |
+| Keep the phone awake | Lets music go on while the screen is off. |
 
-Things Clear Files does **not** ask for: internet, location, contacts, camera, microphone, phone, or anything to do with accounts.
+Things Clear Files does **not** ask for: internet, location, contacts, camera, microphone, phone, or anything to do with accounts. The player library would like to know the network state (for streaming); Clear Files only plays files on the phone and removes that permission from the app.
 
 If you say no to file access, the app simply explains why it needs it and waits. You can change your mind at any time in Settings.
 
@@ -136,7 +166,7 @@ cd ClearFiles
 With a phone or emulator connected:
 
 ```bash
-./scripts/push-samples.sh            # optional: the sample photos, PDF and notes
+./scripts/push-samples.sh            # optional: sample photos, PDFs, documents, a video and music
 ./gradlew connectedDebugAndroidTest  # UI tests for the main flows
 ```
 
@@ -144,9 +174,10 @@ The debug build installs next to the release build (it is called `io.github.clan
 
 ### How it is put together
 
-- `core/` plain Kotlin with no Android in it: listing, sorting, naming rules, copy and move with conflicts, delete, search, folder sizes, ZIP extract and compress with their safety checks. This is where the unit tests live.
+- `core/` plain Kotlin with no Android in it: listing, sorting, naming rules, copy and move with conflicts, delete, search, folder sizes, ZIP extract and compress with their safety checks, text editing, and in `core/docs` the document reader. This is where the unit tests live.
 - `data/` the Android side: storage volumes, permissions, settings, sharing through a FileProvider, telling the media index about changes, recent files, and the foreground service that keeps long jobs alive.
-- `ui/` Jetpack Compose screens: home, browser, the three viewers, dialogs.
+- `media/` the player: the music service with its media session, playlists from a folder, subtitles and resume positions. It uses [AndroidX Media3](https://developer.android.com/media/media3) (Apache 2.0).
+- `ui/` Jetpack Compose screens: home, browser, the viewers, the players, the document reader, dialogs.
 
 Copy and move run in chunks on a background thread, so they can be cancelled at any point; a half written file is removed when you cancel. Moves on the same storage are a simple rename and finish instantly. ZIP files are unpacked into a hidden work folder first and only show up when they are complete.
 
@@ -157,6 +188,11 @@ Things it does not do, or not yet:
 - `Android/data` and `Android/obb`: since Android 11 only the app that owns a folder there can look inside. No file manager can open them, so Clear Files explains this when you tap them. It does not use root or Shizuku to get around it.
 - PDFs with a password open in the built in viewer on Android 15 and newer. Older Android versions can't do that, so the viewer says so and offers to open the file in another app.
 - ZIP only: no 7z, RAR or tar yet. ZIP files that are protected with a password open in another app.
+- Documents are read only. Word, Excel, PowerPoint and OpenDocument files can't be edited in Clear Files; plain text files can.
+- The document reader shows the text, tables and pictures, not the exact page layout: no fonts, columns, headers and footers, charts or shapes. Very long documents and sheets show their first part and say so.
+- Old Office files from before 2007 (.doc, .xls, .ppt) are not supported. Clear Files says so and offers another app.
+- Memory cards on Android 8 to 10: Android only lets apps write to a removable card through its own folder picker, which Clear Files does not use yet. There Clear Files can show the card and copy files from it to the phone, but can't write, rename or delete on the card; Copy to and Move to explain this when you pick the card. On Android 11 and newer, with All files access, the card works like the phone's own storage.
+- The player plays files on the phone only, no streams. Subtitles come from `.srt` files next to the video; subtitles inside a video file only show when the file marks them as the default.
 - Recent files come from Android's media index. A file the index has not seen yet shows up a little later, and files in hidden folders only show when you turn on hidden files.
 - English and Bulgarian so far. All text is in [`strings.xml`](app/src/main/res/values/strings.xml), so more translations are easy to add; a unit test checks that each one covers every string.
 
