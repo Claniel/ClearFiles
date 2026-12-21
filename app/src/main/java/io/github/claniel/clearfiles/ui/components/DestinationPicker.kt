@@ -146,7 +146,7 @@ fun DestinationPicker(
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp).testTag("picker_path"),
                 )
                 HorizontalDivider()
-                LazyColumn(Modifier.weight(1f)) {
+                LazyColumn(Modifier.weight(1f).testTag("picker_list")) {
                     if (current == null) {
                         items(volumes, key = { it.root.path }) { vol ->
                             Row(
@@ -227,7 +227,7 @@ fun DestinationPicker(
                     horizontalArrangement = Arrangement.End,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+                    TextButton(onClick = onDismiss, modifier = Modifier.testTag("picker_cancel")) { Text(stringResource(R.string.action_cancel)) }
                     Spacer(Modifier.width(8.dp))
                     Button(
                         onClick = { current?.let(onPick) },

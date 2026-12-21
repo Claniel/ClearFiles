@@ -79,6 +79,7 @@ import androidx.media3.common.text.CueGroup
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.ui.compose.PlayerSurface
 import io.github.claniel.clearfiles.R
+import io.github.claniel.clearfiles.media.playOrPause
 import io.github.claniel.clearfiles.data.FileOpener
 import io.github.claniel.clearfiles.media.MediaFiles
 import io.github.claniel.clearfiles.media.PlaybackPositions
@@ -137,6 +138,8 @@ internal fun formatTime(ms: Long): String {
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
+// PlayerSurface is marked unstable in Media3 1.x; it is the Compose way to show the video.
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 @Composable
 fun VideoPlayerScreen(onBack: () -> Unit, vm: VideoPlayerViewModel = viewModel()) {
     val context = LocalContext.current
@@ -344,7 +347,7 @@ fun VideoPlayerScreen(onBack: () -> Unit, vm: VideoPlayerViewModel = viewModel()
 
                 if (!failed) {
                     FilledIconButton(
-                        onClick = { if (player.isPlaying) player.pause() else player.play() },
+                        onClick = { playOrPause(player) },
                         modifier = Modifier
                             .align(Alignment.Center)
                             .size(72.dp)

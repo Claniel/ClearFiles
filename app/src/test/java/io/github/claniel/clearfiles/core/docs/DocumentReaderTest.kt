@@ -186,6 +186,20 @@ class DocumentReaderTest {
         assertEquals(10, doc.blocks.size)
     }
 
+    @Test fun `headings without a styles part`() {
+        val file = zip(
+            "bare.docx",
+            "_rels/.rels" to rootRels,
+            "word/document.xml" to """<w:document $w><w:body>
+                <w:p><w:pPr><w:pStyle w:val="Heading2"/></w:pPr><w:r><w:t>Two</w:t></w:r></w:p>
+                <w:p><w:pPr><w:outlineLvl w:val="0"/></w:pPr><w:r><w:t>One</w:t></w:r></w:p>
+                <w:p><w:pPr><w:pStyle w:val="Quote"/></w:pPr><w:r><w:t>Body</w:t></w:r></w:p>
+                </w:body></w:document>""",
+        )
+        val blocks = (DocumentReader.read(file, xml) as DocContent.Text).blocks.filterIsInstance<DocBlock.Paragraph>()
+        assertEquals(listOf("Two" to 2, "One" to 1, "Body" to 0), blocks.map { it.text to it.heading })
+    }
+
     @Test fun `old, protected and broken files say why`() {
         assertEquals(DocProblem.NOT_SUPPORTED, problem(tmp.newFile("old.doc").apply { writeBytes(OLE) }))
         assertEquals(DocProblem.NOT_SUPPORTED, problem(tmp.newFile("old.xls").apply { writeBytes(OLE) }))

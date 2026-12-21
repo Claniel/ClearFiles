@@ -69,6 +69,7 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import com.google.common.util.concurrent.ListenableFuture
 import io.github.claniel.clearfiles.R
+import io.github.claniel.clearfiles.media.playOrPause
 import io.github.claniel.clearfiles.data.FileOpener
 import io.github.claniel.clearfiles.media.MediaFiles
 import io.github.claniel.clearfiles.media.PlaybackService
@@ -206,7 +207,8 @@ private fun AudioControls(player: Player) {
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onEvents(p: Player, events: Player.Events) {
-                now = nowPlaying(p)
+                // The cover is decoded again only when the song or its details change.
+                if (events.containsAny(Player.EVENT_MEDIA_METADATA_CHANGED, Player.EVENT_MEDIA_ITEM_TRANSITION)) now = nowPlaying(p)
                 playing = p.isPlaying
                 failed = p.playerError != null
                 hasNext = p.hasNextMediaItem()
@@ -306,7 +308,7 @@ private fun AudioControls(player: Player) {
                     Icon(Icons.Filled.SkipPrevious, stringResource(R.string.player_previous), modifier = Modifier.size(36.dp))
                 }
                 FilledIconButton(
-                    onClick = { if (player.isPlaying) player.pause() else player.play() },
+                    onClick = { playOrPause(player) },
                     modifier = Modifier.size(80.dp).testTag("play_pause"),
                 ) {
                     Icon(

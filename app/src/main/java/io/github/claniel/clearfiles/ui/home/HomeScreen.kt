@@ -185,7 +185,7 @@ fun HomeScreen(
             LargeTopAppBar(
                 title = { Text(stringResource(R.string.app_name)) },
                 actions = {
-                    IconButton(onClick = { about = true }) {
+                    IconButton(onClick = { about = true }, modifier = Modifier.testTag("about")) {
                         Icon(Icons.Outlined.Info, contentDescription = stringResource(R.string.action_about))
                     }
                 },

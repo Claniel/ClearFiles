@@ -100,6 +100,8 @@ fun ComposeTestRule.scrollListTo(name: String, timeoutMs: Long = 15_000) {
  */
 fun ComposeTestRule.tapOnHome(tag: String) {
     waitForTag("home")
+    // With an SD card or a USB drive in, the shortcuts can start below the bottom of the screen.
+    onNode(hasTestTag("home")).performScrollToNode(hasTestTag(tag))
     waitForTag(tag)
     var last = onNode(hasTestTag(tag)).fetchSemanticsNode().boundsInRoot
     var still = 0
@@ -109,6 +111,8 @@ fun ComposeTestRule.tapOnHome(tag: String) {
         last = now
         still >= 8
     }
+    onNode(hasTestTag("home")).performScrollToNode(hasTestTag(tag))
+    waitForIdle()
     onNode(hasTestTag(tag)).performClick()
 }
 

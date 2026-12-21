@@ -249,6 +249,7 @@ internal class DocxReader(private val pkg: OoxmlPackage, limits: DocLimits) {
         var style: String? = null
         var numId: String? = null
         var ilvl = 0
+        var outline = -1
         val runs = ArrayList<TextRun>()
         val pictures = ArrayList<String>()
         p.walk(onStart = {
@@ -256,6 +257,7 @@ internal class DocxReader(private val pkg: OoxmlPackage, limits: DocLimits) {
                 "pPr" -> p.walk(onStart = {
                     when (p.name) {
                         "pStyle" -> style = p.attr("val")
+                        "outlineLvl" -> outline = p.attr("val")?.toIntOrNull() ?: -1
                         "ilvl" -> ilvl = p.attr("val")?.toIntOrNull()?.coerceIn(0, 8) ?: 0
                         "numId" -> numId = p.attr("val")
                         "numPr" -> return@walk
@@ -267,7 +269,10 @@ internal class DocxReader(private val pkg: OoxmlPackage, limits: DocLimits) {
                 else -> Unit
             }
         })
-        val heading = styleValue(style) { s -> s.heading.takeIf { it > 0 } } ?: 0
+        val heading = styleValue(style) { s -> s.heading.takeIf { it > 0 } }
+            ?: outline.takeIf { it in 0..8 }?.let { (it + 1).coerceAtMost(6) }
+            ?: style?.takeIf { it !in styles }?.let(::headingFromStyleId)
+            ?: 0
         val level = numbering[numId]
         val listStyle = styleValue(style) { s -> if (s.bulletList) "bullet" else if (s.numberList) "decimal" else null }
         when {
@@ -397,6 +402,17 @@ internal class DocxReader(private val pkg: OoxmlPackage, limits: DocLimits) {
 }
 
 internal const val BULLET = "\u2022"
+
+/** For files without a styles part: Word's own style ids, like "Heading1" or "Title". */
+internal fun headingFromStyleId(id: String): Int? {
+    val lower = id.lowercase()
+    return when {
+        lower == "title" -> 1
+        lower == "subtitle" -> 2
+        lower.startsWith("heading") -> lower.removePrefix("heading").trim().toIntOrNull()?.takeIf { it in 1..9 }?.coerceAtMost(6)
+        else -> null
+    }
+}
 
 /** A list number in the style Word and LibreOffice use: 3, c, C, iii or III. */
 internal fun formatNumber(n: Int, format: String): String = when (format) {

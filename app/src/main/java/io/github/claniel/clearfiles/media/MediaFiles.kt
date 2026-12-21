@@ -103,3 +103,19 @@ class PlaybackPositions(context: Context) {
         const val EDGE_MS = 5_000L
     }
 }
+
+/** The play and pause button: also starts again after the end, or after an error was cleared. */
+fun playOrPause(player: androidx.media3.common.Player) {
+    when {
+        player.isPlaying -> player.pause()
+        player.playbackState == androidx.media3.common.Player.STATE_IDLE -> {
+            player.prepare()
+            player.play()
+        }
+        player.playbackState == androidx.media3.common.Player.STATE_ENDED -> {
+            player.seekToDefaultPosition(player.currentMediaItemIndex)
+            player.play()
+        }
+        else -> player.play()
+    }
+}

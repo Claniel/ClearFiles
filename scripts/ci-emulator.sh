@@ -25,6 +25,13 @@ if [ "$api" -ge 31 ]; then
   adb shell settings put global sysui_demo_allowed 1
 fi
 
+# The virtual memory card is mounted a little after boot too.
+for _ in $(seq 30); do
+  adb shell sm list-volumes public 2>/dev/null | grep -q " mounted" && break
+  sleep 2
+done
+adb shell sm list-volumes all || true
+
 # Let the system settle (media scan, theme change), then clear anything left on screen.
 sleep 30
 adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null || true
