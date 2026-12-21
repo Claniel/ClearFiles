@@ -28,13 +28,23 @@ import io.github.claniel.clearfiles.ui.permission.PermissionScreen
 import io.github.claniel.clearfiles.ui.viewer.ImageViewerScreen
 import io.github.claniel.clearfiles.ui.viewer.PdfViewerScreen
 import io.github.claniel.clearfiles.ui.viewer.TextViewerScreen
+import io.github.claniel.clearfiles.ui.viewer.DocumentScreen
+import io.github.claniel.clearfiles.ui.player.AudioPlayerScreen
+import io.github.claniel.clearfiles.ui.player.VideoPlayerScreen
+import io.github.claniel.clearfiles.core.docs.DocumentReader
+import io.github.claniel.clearfiles.app
+import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 object Routes {
     const val HOME = "home"
     const val BROWSER = "browser?path={path}"
     const val IMAGE = "image?path={path}"
     const val PDF = "pdf?path={path}"
-    const val TEXT = "text?path={path}"
+    const val TEXT = "text?path={path}&edit={edit}"
+    const val DOCUMENT = "document?path={path}"
+    const val VIDEO = "video?path={path}"
+    const val AUDIO = "audio?path={path}"
 
     fun withPath(route: String, path: String) = route.substringBefore('?') + "?path=" + Uri.encode(path)
 }
@@ -65,6 +75,7 @@ private fun NavHostController.back() {
 }
 
 private val pathArg = listOf(navArgument("path") { type = NavType.StringType; defaultValue = "" })
+private val textArgs = pathArg + navArgument("edit") { type = NavType.BoolType; defaultValue = false }
 
 @Composable
 private fun AppNavHost(nav: NavHostController) {
@@ -73,15 +84,24 @@ private fun AppNavHost(nav: NavHostController) {
         val route = when (item.kind) {
             FileKind.IMAGE -> Routes.IMAGE
             FileKind.PDF -> Routes.PDF
-            FileKind.TEXT -> Routes.TEXT
+            FileKind.TEXT -> if (DocumentReader.isSupported(item.name)) Routes.DOCUMENT else Routes.TEXT
+            FileKind.VIDEO -> Routes.VIDEO
+            FileKind.AUDIO -> Routes.AUDIO
+            FileKind.DOCUMENT, FileKind.SPREADSHEET, FileKind.PRESENTATION -> Routes.DOCUMENT
             else -> null
         }
         if (route != null) {
             nav.navigate(Routes.withPath(route, item.path))
         } else {
-            // Videos, music, documents and the rest go to the app the user already likes for them.
+            // APKs, archives other than ZIP and unknown files go to the app the user picks.
             FileOpener.openWith(context, item.file, chooser = false)
         }
+    }
+
+    // Tapping the music notification shows the player.
+    val openPlayer by context.app.openPlayer.collectAsStateWithLifecycle()
+    LaunchedEffect(openPlayer) {
+        if (openPlayer != 0L && nav.currentDestination?.route != Routes.AUDIO) nav.navigate(Routes.withPath(Routes.AUDIO, ""))
     }
 
     NavHost(navController = nav, startDestination = Routes.HOME) {
@@ -100,8 +120,20 @@ private fun AppNavHost(nav: NavHostController) {
         composable(Routes.PDF, arguments = pathArg) {
             PdfViewerScreen(onBack = { nav.back() })
         }
-        composable(Routes.TEXT, arguments = pathArg) {
+        composable(Routes.TEXT, arguments = textArgs) {
             TextViewerScreen(onBack = { nav.back() })
+        }
+        composable(Routes.DOCUMENT, arguments = pathArg) {
+            DocumentScreen(
+                onBack = { nav.back() },
+                onEditAsText = { nav.navigate(Routes.withPath(Routes.TEXT, it.path) + "&edit=true") },
+            )
+        }
+        composable(Routes.VIDEO, arguments = pathArg) {
+            VideoPlayerScreen(onBack = { nav.back() })
+        }
+        composable(Routes.AUDIO, arguments = pathArg) {
+            AudioPlayerScreen(onBack = { nav.back() })
         }
     }
 }

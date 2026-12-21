@@ -28,6 +28,7 @@ import androidx.compose.material.icons.automirrored.outlined.DriveFileMove
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.CopyAll
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.DriveFolderUpload
 import androidx.compose.material.icons.outlined.FolderOpen
@@ -72,7 +73,9 @@ import io.github.claniel.clearfiles.ui.components.FileThumbnail
 import java.text.DateFormat
 
 /** What can be done to one item from its own menu. */
-enum class ItemAction { OPEN_WITH, SHARE, SHOW_IN_FOLDER, EXTRACT_HERE, EXTRACT_TO_FOLDER, COMPRESS, RENAME, COPY, MOVE, DELETE, INFO }
+enum class ItemAction {
+    OPEN_WITH, SHARE, SHOW_IN_FOLDER, EXTRACT_HERE, EXTRACT_TO_FOLDER, COMPRESS, RENAME, COPY, MOVE, COPY_TO, MOVE_TO, DELETE, INFO,
+}
 
 /** True for files the app can extract. */
 val FileItem.isZip: Boolean get() = !isDirectory && extension == "zip"
@@ -218,7 +221,7 @@ fun ItemActionsMenu(
             modifier = if (tag != null) Modifier.testTag(tag) else Modifier,
         )
         if (!item.isDirectory) {
-            entry(R.string.action_open_with, Icons.AutoMirrored.Outlined.OpenInNew, ItemAction.OPEN_WITH)
+            entry(R.string.action_open_with_other_app, Icons.AutoMirrored.Outlined.OpenInNew, ItemAction.OPEN_WITH, "action_open_with")
             entry(R.string.action_share, Icons.Outlined.Share, ItemAction.SHARE)
         }
         if (showInFolder) {
@@ -231,6 +234,8 @@ fun ItemActionsMenu(
         entry(R.string.action_rename, Icons.Outlined.DriveFileRenameOutline, ItemAction.RENAME)
         entry(R.string.action_copy, Icons.Outlined.ContentCopy, ItemAction.COPY)
         entry(R.string.action_move, Icons.AutoMirrored.Outlined.DriveFileMove, ItemAction.MOVE)
+        entry(R.string.action_copy_to, Icons.Outlined.CopyAll, ItemAction.COPY_TO, "action_copy_to")
+        entry(R.string.action_move_to, Icons.Outlined.DriveFolderUpload, ItemAction.MOVE_TO, "action_move_to")
         if (!item.isZip) entry(R.string.action_compress, Icons.Outlined.FolderZip, ItemAction.COMPRESS, "action_compress")
         entry(R.string.action_delete, Icons.Outlined.Delete, ItemAction.DELETE)
         entry(R.string.action_info, Icons.Outlined.Info, ItemAction.INFO)

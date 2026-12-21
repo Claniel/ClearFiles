@@ -25,7 +25,11 @@ class FileKindTest {
     @Test fun `viewer and thumbnail flags`() {
         assertTrue(FileKind.PDF.hasBuiltInViewer)
         assertTrue(FileKind.TEXT.hasBuiltInViewer)
-        assertFalse(FileKind.VIDEO.hasBuiltInViewer)
+        assertTrue(FileKind.VIDEO.hasBuiltInViewer)
+        assertTrue(FileKind.AUDIO.hasBuiltInViewer)
+        assertTrue(FileKind.SPREADSHEET.hasBuiltInViewer)
+        assertFalse(FileKind.APK.hasBuiltInViewer)
+        assertFalse(FileKind.ARCHIVE.hasBuiltInViewer)
         assertTrue(FileKind.VIDEO.hasThumbnail)
         assertFalse(FileKind.PDF.hasThumbnail)
     }

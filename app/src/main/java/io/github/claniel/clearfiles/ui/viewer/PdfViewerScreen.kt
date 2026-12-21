@@ -230,8 +230,11 @@ fun PdfViewerScreen(onBack: () -> Unit, vm: PdfViewerViewModel = viewModel()) {
                     IconButton(onClick = { FileOpener.share(context, listOf(vm.file)) }) {
                         Icon(Icons.Outlined.Share, stringResource(R.string.action_share))
                     }
-                    IconButton(onClick = { FileOpener.openWith(context, vm.file, chooser = true) }) {
-                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.action_open_with))
+                    IconButton(
+                        onClick = { FileOpener.openWith(context, vm.file, chooser = true) },
+                        modifier = Modifier.testTag("open_with_other_app"),
+                    ) {
+                        Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.action_open_with_other_app))
                     }
                 },
             )
@@ -335,8 +338,8 @@ fun ProblemWithOpenWith(icon: androidx.compose.ui.graphics.vector.ImageVector, t
         Message(icon, title, body)
         Button(
             onClick = onOpenWith,
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp),
-        ) { Text(stringResource(R.string.action_open_with)) }
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(32.dp).testTag("problem_open_with"),
+        ) { Text(stringResource(R.string.action_open_with_other_app)) }
     }
 }
 
@@ -401,7 +404,7 @@ private fun PasswordPrompt(wrongPassword: Boolean, onUnlock: (String) -> Unit, o
             modifier = Modifier.fillMaxWidth().testTag("pdf_password_open"),
         ) { Text(stringResource(R.string.action_open)) }
         TextButton(onClick = onOpenWith, modifier = Modifier.padding(top = 8.dp)) {
-            Text(stringResource(R.string.action_open_with))
+            Text(stringResource(R.string.action_open_with_other_app))
         }
     }
 }

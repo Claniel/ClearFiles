@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Image
@@ -90,6 +91,7 @@ import io.github.claniel.clearfiles.ui.browser.ZipChoiceDialog
 import io.github.claniel.clearfiles.ui.browser.isZip
 import io.github.claniel.clearfiles.ui.operationMessage
 import io.github.claniel.clearfiles.ui.components.currentLocale
+import io.github.claniel.clearfiles.ui.components.DestinationPicker
 import io.github.claniel.clearfiles.core.formatSize
 import io.github.claniel.clearfiles.data.StorageVolumes
 import io.github.claniel.clearfiles.data.Volume
@@ -119,6 +121,7 @@ private sealed interface HomeDialog {
     data class Delete(val item: FileItem) : HomeDialog
     data class Info(val item: FileItem) : HomeDialog
     data class Compress(val item: FileItem) : HomeDialog
+    data class Destination(val item: FileItem, val move: Boolean) : HomeDialog
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -135,6 +138,7 @@ fun HomeScreen(
     var about by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
     val recent by vm.recent.collectAsStateWithLifecycle()
+    val settings by context.app.settings.settings.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
@@ -148,6 +152,7 @@ fun HomeScreen(
         operations.results.collect { result -> snackbar.showSnackbar(operationMessage(context, result)) }
     }
     val pickFolder = stringResource(R.string.recent_pick_folder)
+    val hiddenMessage = stringResource(R.string.privacy_note_hidden)
 
     fun open(item: FileItem) {
         if (item.isZip) dialog = HomeDialog.Zip(item) else onOpenFile(item)
@@ -166,6 +171,8 @@ fun HomeScreen(
                 operations.setClip(listOf(item.file), move = action == ItemAction.MOVE)
                 scope.launch { snackbar.showSnackbar(pickFolder) }
             }
+            ItemAction.COPY_TO -> dialog = HomeDialog.Destination(item, move = false)
+            ItemAction.MOVE_TO -> dialog = HomeDialog.Destination(item, move = true)
             ItemAction.DELETE -> dialog = HomeDialog.Delete(item)
             ItemAction.INFO -> dialog = HomeDialog.Info(item)
         }
@@ -218,7 +225,17 @@ fun HomeScreen(
                     }
                 }
             }
-            item { PrivacyNote() }
+            if (!settings.privacyNoteHidden) {
+                item(key = "privacy_note") {
+                    PrivacyNote(
+                        onHide = {
+                            context.app.settings.update { it.copy(privacyNoteHidden = true) }
+                            scope.launch { snackbar.showSnackbar(hiddenMessage) }
+                        },
+                        modifier = Modifier.animateItem(),
+                    )
+                }
+            }
         }
     }
 
@@ -276,6 +293,16 @@ fun HomeScreen(
                 },
             )
         }
+        is HomeDialog.Destination -> DestinationPicker(
+            move = d.move,
+            count = 1,
+            showHidden = settings.showHidden,
+            onPick = { target ->
+                dialog = null
+                operations.transfer(listOf(d.item.file), target, d.move)
+            },
+            onDismiss = { dialog = null },
+        )
     }
 }
 
@@ -366,14 +393,15 @@ private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier, onClick: () -> 
 }
 
 @Composable
-private fun PrivacyNote() {
+private fun PrivacyNote(onHide: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        Modifier
+        modifier
             .fillMaxWidth()
             .padding(top = 8.dp)
             .clip(RoundedCornerShape(20.dp))
             .background(MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.6f))
-            .padding(16.dp),
+            .padding(start = 16.dp, top = 8.dp, bottom = 8.dp, end = 4.dp)
+            .testTag("privacy_note"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(Icons.Outlined.VerifiedUser, contentDescription = null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
@@ -382,7 +410,15 @@ private fun PrivacyNote() {
             stringResource(R.string.privacy_note),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
         )
+        IconButton(onClick = onHide, modifier = Modifier.testTag("privacy_note_hide")) {
+            Icon(
+                Icons.Outlined.Close,
+                contentDescription = stringResource(R.string.privacy_note_hide),
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
     }
 }
 
@@ -394,7 +430,12 @@ private fun AboutDialog(onDismiss: () -> Unit) {
         onDismissRequest = onDismiss,
         icon = { Icon(Icons.Outlined.VerifiedUser, contentDescription = null) },
         title = { Text(stringResource(R.string.about_title, BuildConfig.VERSION_NAME)) },
-        text = { Text(stringResource(R.string.about_body)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.testTag("about_text")) {
+                Text(stringResource(R.string.privacy_note), fontWeight = FontWeight.SemiBold)
+                Text(stringResource(R.string.about_body))
+            }
+        },
         confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) } },
         dismissButton = {
             TextButton(onClick = {

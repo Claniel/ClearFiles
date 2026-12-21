@@ -31,9 +31,9 @@ enum class FileKind {
     }
 }
 
-/** True for kinds that have a built in viewer in the app. */
+/** True for kinds that open in the app (old document formats then explain that they can't). */
 val FileKind.hasBuiltInViewer: Boolean
-    get() = this == FileKind.IMAGE || this == FileKind.PDF || this == FileKind.TEXT
+    get() = this != FileKind.FOLDER && this != FileKind.ARCHIVE && this != FileKind.APK && this != FileKind.OTHER
 
 /** True when a picture can be drawn for the file (photo or video frame). */
 val FileKind.hasThumbnail: Boolean
