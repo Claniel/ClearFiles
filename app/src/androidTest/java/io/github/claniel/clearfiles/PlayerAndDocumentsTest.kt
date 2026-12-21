@@ -73,7 +73,9 @@ class PlayerAndDocumentsTest {
     }
 
     private fun stopMusic() {
-        shell("media dispatch pause")
+        // Stops the music service in this process. (The shell's "media dispatch" can hang on
+        // newer Android versions, so it is not used.)
+        runCatching { app.stopService(android.content.Intent(app, io.github.claniel.clearfiles.media.PlaybackService::class.java)) }
     }
 
     private fun open(name: String) {
