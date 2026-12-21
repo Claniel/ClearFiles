@@ -59,6 +59,10 @@ class HomeAndFoldersTest {
         rule.waitForTag("action_show_in_folder")
         rule.onNodeWithTag("action_show_in_folder").performClick()
         rule.waitForTag("file:fresh-note.txt")
+        // Back goes to where the user came from: Home, not the parent folder.
+        rule.pressBack()
+        rule.waitForTag("home")
+        rule.waitForTagGone("folder_title")
     }
 
     @Test fun androidDataExplainsWhyItCantBeOpened() {
