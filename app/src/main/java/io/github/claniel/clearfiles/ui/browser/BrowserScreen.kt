@@ -133,11 +133,13 @@ fun BrowserScreen(
     val snackbar = remember { SnackbarHostState() }
     var dialog by remember { mutableStateOf<BrowserDialog?>(null) }
 
-    BackHandler(enabled = state.selecting || state.search != null || !state.atRoot) {
+    // Back retraces the user's own steps in this screen; with none left, it leaves the screen
+    // (to Home, or wherever the folder was opened from). Breadcrumbs go to the real parent.
+    BackHandler(enabled = state.selecting || state.search != null || state.canGoBack) {
         when {
             state.selecting -> vm.clearSelection()
             state.search != null -> vm.closeSearch()
-            else -> if (!vm.up()) onExit()
+            else -> if (!vm.back()) onExit()
         }
     }
 
@@ -201,7 +203,7 @@ fun BrowserScreen(
                         title = if (state.atRoot) state.rootLabel else state.dir.name,
                         state = state,
                         vm = vm,
-                        onBack = { if (!vm.up()) onExit() },
+                        onBack = { if (!vm.back()) onExit() },
                         onSearch = vm::openSearch,
                         onNewFolder = { dialog = BrowserDialog.NewFolder },
                         scrollBehavior = scrollBehavior,

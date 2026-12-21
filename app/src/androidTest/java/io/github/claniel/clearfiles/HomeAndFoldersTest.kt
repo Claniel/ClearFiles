@@ -59,12 +59,16 @@ class HomeAndFoldersTest {
         rule.waitForTag("action_show_in_folder")
         rule.onNodeWithTag("action_show_in_folder").performClick()
         rule.waitForTag("file:fresh-note.txt")
+        // Back goes to where the user came from: Home, not the parent folder.
+        rule.pressBack()
+        rule.waitForTag("home")
+        rule.waitForTagGone("folder_title")
     }
 
     @Test fun androidDataExplainsWhyItCantBeOpened() {
         assumeTrue("Android 10 and older still allow it", Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
         rule.waitForTag("home")
-        rule.onNodeWithTag("volume:Internal storage").performClick()
+        rule.tapOnHome("volume:Internal storage")
         rule.scrollListTo("Android")
         rule.onNodeWithTag("file:Android").performClick()
         rule.waitForTag("file:data")

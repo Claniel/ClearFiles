@@ -58,7 +58,7 @@ class MainFlowsTest {
 
     private fun openTestFolder() {
         rule.waitForTag("home")
-        rule.onNodeWithTag("shortcut:Downloads").performClick()
+        rule.tapOnHome("shortcut:Downloads")
         rule.waitForTag("file:" + root.name)
         rule.onNodeWithTag("file:" + root.name).performClick()
         rule.waitForTag("file:Inbox")

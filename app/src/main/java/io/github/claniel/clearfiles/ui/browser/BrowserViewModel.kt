@@ -56,6 +56,8 @@ data class BrowserState(
     val search: SearchState? = null,
     /** Direction of the last move, for the slide animation. */
     val wentDeeper: Boolean = true,
+    /** True when back has a folder of this screen to return to (otherwise back leaves the screen). */
+    val canGoBack: Boolean = false,
 ) {
     val selecting: Boolean get() = selection.isNotEmpty()
     val selectedItems: List<FileItem> get() = items.filter { it.path in selection }
@@ -82,12 +84,21 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
     private val start: File = File(handle.get<String>(ARG_PATH) ?: Environment.getExternalStorageDirectory().path)
     private val volume = StorageVolumes.volumeFor(StorageVolumes.list(application), start)
 
+    /**
+     * The folders the user came through on this screen, oldest first, so back retraces their own
+     * steps (Home after a shortcut, the folder before a breadcrumb jump) instead of going to the
+     * parent folder. Kept in the saved state, so it survives rotation and the app being restarted.
+     */
+    private val history: ArrayList<BackStep> =
+        ArrayList(handle.get<ArrayList<String>>(KEY_HISTORY).orEmpty().map { BackStep.decode(it) })
+
     private val _state = MutableStateFlow(
         BrowserState(
             root = volume?.root ?: start,
             rootLabel = volume?.label ?: start.name,
             dir = File(handle.get<String>(KEY_DIR) ?: start.path),
             settings = store.settings.value,
+            canGoBack = history.isNotEmpty(),
         ),
     )
     val state: StateFlow<BrowserState> = _state.asStateFlow()
@@ -152,19 +163,40 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
 
     fun open(dir: File) = moveTo(dir, deeper = true)
 
-    /** Jump to a folder above the current one (breadcrumb tap). */
+    /** Jump to a folder above the current one (breadcrumb tap): the real parent, not history. */
     fun jumpUp(dir: File) = moveTo(dir, deeper = false)
 
-    /** System back: one folder up. False when already at the top of the volume. */
-    fun up(): Boolean {
-        val s = _state.value
-        if (s.atRoot) return false
-        val parent = s.dir.parentFile ?: return false
-        moveTo(parent, deeper = false)
-        return true
+    /**
+     * Back: return to the folder the user was in before, with the search that was open there.
+     * False when this screen has nothing to go back to, so the screen itself should close.
+     */
+    fun back(): Boolean {
+        while (history.isNotEmpty()) {
+            val step = history.removeAt(history.lastIndex)
+            val dir = File(step.path)
+            // Skip folders that were deleted or moved in the meantime.
+            if (!dir.isDirectory) continue
+            saveHistory()
+            moveTo(dir, deeper = false, remember = false)
+            step.query?.let { setQuery(it) }
+            return true
+        }
+        saveHistory()
+        return false
     }
 
-    private fun moveTo(dir: File, deeper: Boolean) {
+    private fun saveHistory() {
+        handle[KEY_HISTORY] = ArrayList(history.map(BackStep::encode))
+        _state.update { it.copy(canGoBack = history.isNotEmpty()) }
+    }
+
+    private fun moveTo(dir: File, deeper: Boolean, remember: Boolean = true) {
+        val current = _state.value
+        if (remember && dir.path != current.dir.path) {
+            history += BackStep(current.dir.path, current.search?.query?.takeIf { it.isNotBlank() })
+            if (history.size > MAX_HISTORY) history.removeAt(0)
+            saveHistory()
+        }
         searchJob?.cancel()
         handle[KEY_DIR] = dir.path
         _state.update {
@@ -304,6 +336,23 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
     companion object {
         const val ARG_PATH = "path"
         private const val KEY_DIR = "dir"
+        private const val KEY_HISTORY = "history"
+        private const val MAX_HISTORY = 100
         private const val SEARCH_LIMIT = 1000
+    }
+}
+
+/** One step of the back history: a folder, and the search that was open in it, if any. */
+private data class BackStep(val path: String, val query: String?) {
+    fun encode(): String = if (query == null) path else path + SEPARATOR + query
+
+    companion object {
+        // Can't be part of a file path or typed into the search field.
+        private const val SEPARATOR = '\u0000'
+
+        fun decode(value: String): BackStep {
+            val i = value.indexOf(SEPARATOR)
+            return if (i < 0) BackStep(value, null) else BackStep(value.substring(0, i), value.substring(i + 1))
+        }
     }
 }
