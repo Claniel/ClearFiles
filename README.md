@@ -116,7 +116,7 @@ These are real screenshots of the app, taken automatically by the [Emulator work
 - Material 3 with your phone's colors (Android 12 and newer), light and dark theme
 - Big touch targets, no clutter
 - The note about privacy on the home screen can be hidden; it stays in About
-- Small: the APK is under APK_SIZE
+- Small: the APK is about 3 MB, with the player and the document reader built in
 - Translations: English, Bulgarian
 
 ## Download

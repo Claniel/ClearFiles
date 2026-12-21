@@ -213,6 +213,9 @@ private fun AudioControls(player: Player) {
                 failed = p.playerError != null
                 hasNext = p.hasNextMediaItem()
                 hasPrevious = p.hasPreviousMediaItem()
+                // Right away when the song changes or loads, not only on the next tick below.
+                position = p.currentPosition
+                duration = p.duration.coerceAtLeast(0)
             }
 
             override fun onPlayerError(error: PlaybackException) {

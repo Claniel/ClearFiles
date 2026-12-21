@@ -183,7 +183,10 @@ class ScreenshotTest {
         open("Morning walk.mp3")
         rule.waitForTag("audio_player")
         rule.waitForText("Morning walk", timeoutMs = 15_000)
-        shot("18-music-player", settle = 2500)
+        Thread.sleep(2000)
+        // The time under the seek bar ticks on the test clock, which only moves when told to.
+        rule.mainClock.advanceTimeBy(1000)
+        shot("18-music-player", settle = 500)
         shell("cmd statusbar expand-notifications")
         Thread.sleep(2500)
         val shade = InstrumentationRegistry.getInstrumentation().uiAutomation.takeScreenshot()
