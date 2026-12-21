@@ -57,8 +57,10 @@ jobs:
           BEFORE: ${{ github.event.pull_request.base.sha || inputs.before }}
         run: |
           git worktree add --detach ../before "$BEFORE" || git worktree add --detach ../before "origin/$BEFORE"
-          ./gradlew assembleRelease --stacktrace
-          (cd ../before && ./gradlew assembleRelease --stacktrace)
+          # Maven Central sometimes answers "too many requests": try again before giving up.
+          build() { for i in 1 2 3; do ./gradlew assembleRelease --stacktrace && return 0; sleep 45; done; return 1; }
+          build
+          (cd ../before && build)
           # Signed with a throwaway key, only so the emulator accepts them.
           bt=$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -1)
           keytool -genkeypair -keystore "$RUNNER_TEMP/ci.jks" -storepass android -keypass android \

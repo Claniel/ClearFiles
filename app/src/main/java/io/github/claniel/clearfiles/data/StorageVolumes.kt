@@ -22,8 +22,19 @@ data class Volume(
 }
 
 object StorageVolumes {
+    @Volatile
+    private var last: List<Volume>? = null
+
+    /**
+     * The volumes as last listed, for places that only need their roots and names. Listing asks
+     * the system and every volume for its size, which is too slow to do while a screen opens.
+     */
+    fun cached(context: Context): List<Volume> = last ?: list(context)
+
     /** Internal storage first, then SD cards and USB drives that are mounted right now. */
-    fun list(context: Context): List<Volume> {
+    fun list(context: Context): List<Volume> = listNow(context).also { last = it }
+
+    private fun listNow(context: Context): List<Volume> {
         val sm = context.getSystemService(StorageManager::class.java)
         val roots = linkedSetOf<File>()
         roots += Environment.getExternalStorageDirectory()

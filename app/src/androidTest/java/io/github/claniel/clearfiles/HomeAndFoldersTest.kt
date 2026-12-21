@@ -45,8 +45,7 @@ class HomeAndFoldersTest {
         rescan(listOf(fresh, hidden))
         rule.runOnUiThread { app.operations.notifyChanged() }
 
-        rule.waitForTag("home")
-        rule.waitForTag("recent:fresh-note.txt", timeoutMs = 20_000)
+        rule.waitForRecent("recent:fresh-note.txt")
         assertFalse(rule.exists("recent:.secret-note.txt"))
 
         rule.onNodeWithTag("recent:fresh-note.txt").performClick()
@@ -54,7 +53,7 @@ class HomeAndFoldersTest {
         rule.waitForText("hello from recent files")
         rule.pressBack()
 
-        rule.waitForTag("recent:fresh-note.txt")
+        rule.waitForRecent("recent:fresh-note.txt")
         rule.onNodeWithTag("recent:fresh-note.txt").performTouchInput { longClick() }
         rule.waitForTag("action_show_in_folder")
         rule.onNodeWithTag("action_show_in_folder").performClick()

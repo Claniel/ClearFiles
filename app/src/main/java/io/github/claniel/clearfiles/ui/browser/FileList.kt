@@ -113,7 +113,7 @@ fun FileRow(
         supportingContent = { Text(subtitle, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingContent = {
             Box {
-                FileThumbnail(item, Modifier.size(44.dp))
+                FileThumbnail(item, Modifier.size(44.dp), thumbSize = 44.dp)
                 if (selected) SelectedMark(Modifier.align(Alignment.BottomEnd))
             }
         },
@@ -155,6 +155,7 @@ fun FileGridCell(
                 Modifier.fillMaxSize(),
                 corner = 14.dp,
                 iconSize = if (item.kind == FileKind.FOLDER) 44.dp else 36.dp,
+                thumbSize = 128.dp,
             )
             if (selected) SelectedMark(Modifier.align(Alignment.TopEnd).padding(4.dp))
         }

@@ -3,10 +3,13 @@ package io.github.claniel.clearfiles.ui.browser
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -114,6 +117,9 @@ import io.github.claniel.clearfiles.data.ViewMode
 import io.github.claniel.clearfiles.ui.operationMessage
 import java.io.File
 
+private const val FOLDER_OPEN_MS = 200
+private const val FOLDER_CLOSE_MS = 150
+
 private sealed interface BrowserDialog {
     data object NewFolder : BrowserDialog
     data class Rename(val item: FileItem) : BrowserDialog
@@ -147,10 +153,10 @@ fun BrowserScreen(
         }
     }
 
-    // Files can change while we are away (camera, downloads): look again when coming back.
-    var resumedOnce by remember { mutableStateOf(false) }
+    // Files can change while we are away (camera, downloads, other apps). Coming back, the folder
+    // is read again only if it changed, and the list on screen is only touched if it did.
     LifecycleResumeEffect(Unit) {
-        if (resumedOnce) vm.reload() else resumedOnce = true
+        vm.refreshOnReturn()
         onPauseOrDispose { }
     }
 
@@ -294,14 +300,25 @@ fun BrowserScreen(
                 targetState = state,
                 contentKey = { it.dir.path },
                 transitionSpec = {
-                    val dir = if (targetState.wentDeeper) 1 else -1
-                    (slideInHorizontally(tween(220)) { w -> dir * w / 8 } + fadeIn(tween(220)))
-                        .togetherWith(fadeOut(tween(120)))
+                    // As between screens: only the deeper folder moves. Opening one, it slides in
+                    // over the folder it came from; going back, the folder above is there at once
+                    // and the one being left slides away over it.
+                    val going = if (targetState.wentDeeper) {
+                        (slideInHorizontally(tween(FOLDER_OPEN_MS)) { w -> w / 10 } + fadeIn(tween(FOLDER_OPEN_MS)))
+                            .togetherWith(ExitTransition.KeepUntilTransitionsFinished)
+                    } else {
+                        EnterTransition.None.togetherWith(
+                            slideOutHorizontally(tween(FOLDER_CLOSE_MS)) { w -> w / 10 } + fadeOut(tween(FOLDER_CLOSE_MS)),
+                        )
+                    }
+                    going.apply { targetContentZIndex = targetState.dir.path.count { it == '/' }.toFloat() }
                 },
                 label = "folder",
             ) { s ->
                 val bottom = PaddingValues(bottom = padding.calculateBottomPadding() + 88.dp)
                 when {
+                    // Nothing to draw yet: an empty list here would forget where it was scrolled to.
+                    s.items.isEmpty() && s.loading -> Box(Modifier.fillMaxSize())
                     s.restricted -> ScrollableMessage(
                         icon = Icons.Outlined.Lock,
                         title = stringResource(R.string.restricted_title),

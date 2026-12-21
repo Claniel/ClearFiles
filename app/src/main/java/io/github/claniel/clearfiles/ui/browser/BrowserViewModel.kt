@@ -78,11 +78,12 @@ data class BrowserState(
 }
 
 class BrowserViewModel(application: Application, private val handle: SavedStateHandle) : AndroidViewModel(application) {
-    private val operations = application.app.operations
+    private val app = application.app
+    private val operations = app.operations
     private val store = application.app.settings
 
     private val start: File = File(handle.get<String>(ARG_PATH) ?: Environment.getExternalStorageDirectory().path)
-    private val volume = StorageVolumes.volumeFor(StorageVolumes.list(application), start)
+    private val volume = StorageVolumes.volumeFor(StorageVolumes.cached(application), start)
 
     /**
      * The folders the user came through on this screen, oldest first, so back retraces their own
@@ -111,6 +112,12 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<FileItem>>) = size > 24
     }
 
+    /** When each folder was last read (its modified time), to tell whether it changed since. */
+    private val stamps = HashMap<String, Long>()
+
+    /** How often the app had been in the background when the folder was last read. */
+    private var stopsAtLoad = application.app.stops
+
     /** Scroll position per folder: first visible item and its offset. */
     val scrollPositions = HashMap<String, Pair<Int, Int>>()
 
@@ -133,18 +140,29 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
     private fun isRestricted(dir: File): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && isAppPrivateArea(dir, _state.value.root)
 
-    fun reload() {
+    /** Reads the folder again, with the progress indicator (pull to refresh, settings, our own changes). */
+    fun reload() = load(quiet = false)
+
+    /**
+     * Reads the folder. Quiet: a list already on screen stays as it is meanwhile, and the screen
+     * only changes if the folder did, so going back never redraws a list that is already right.
+     */
+    private fun load(quiet: Boolean) {
         val dir = _state.value.dir
         loadJob?.cancel()
         if (isRestricted(dir)) {
             _state.update { it.copy(items = emptyList(), loading = false, unreadable = false, restricted = true, selection = emptySet()) }
             return
         }
-        _state.update { it.copy(loading = true, restricted = false) }
+        if (!quiet || _state.value.items.isEmpty()) _state.update { it.copy(loading = true, restricted = false) }
+        stopsAtLoad = app.stops
         loadJob = viewModelScope.launch {
             val showHidden = _state.value.settings.showHidden
-            val list = withContext(Dispatchers.IO) { FileLister.list(dir, showHidden) }
-            if (list != null) cache[dir.path] = list
+            val (stamp, list) = withContext(Dispatchers.IO) { dir.lastModified() to FileLister.list(dir, showHidden) }
+            if (list != null) {
+                cache[dir.path] = list
+                stamps[dir.path] = stamp
+            }
             _state.update { s ->
                 if (s.dir.path != dir.path) {
                     s
@@ -158,6 +176,23 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
                     )
                 }
             }
+        }
+    }
+
+    /**
+     * Back on this screen after another one (a photo, a video, another app). Reads the folder again
+     * only if it changed meanwhile, or if the app was in the background, where other apps may have
+     * changed files without touching the folder itself. Either way quietly.
+     */
+    fun refreshOnReturn() {
+        if (loadJob?.isActive == true) return
+        val dir = _state.value.dir
+        val away = app.stops != stopsAtLoad
+        viewModelScope.launch {
+            val stamp = withContext(Dispatchers.IO) { dir.lastModified() }
+            val current = _state.value
+            if (current.dir.path != dir.path) return@launch
+            if (away || current.unreadable || stamp != stamps[dir.path]) load(quiet = true)
         }
     }
 
@@ -210,7 +245,7 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
                 wentDeeper = deeper,
             )
         }
-        reload()
+        load(quiet = true)
     }
 
     // Selection

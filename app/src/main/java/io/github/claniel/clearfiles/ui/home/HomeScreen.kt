@@ -93,26 +93,38 @@ import io.github.claniel.clearfiles.ui.operationMessage
 import io.github.claniel.clearfiles.ui.components.currentLocale
 import io.github.claniel.clearfiles.ui.components.DestinationPicker
 import io.github.claniel.clearfiles.core.formatSize
-import io.github.claniel.clearfiles.data.StorageVolumes
 import io.github.claniel.clearfiles.data.Volume
 import io.github.claniel.clearfiles.data.VolumeType
 import kotlinx.coroutines.launch
 import java.io.File
 
-private data class Shortcut(val label: Int, val icon: ImageVector, val color: Color, val dir: File)
+/** The folders offered under Quick access. */
+internal enum class QuickFolder(val label: Int, val icon: ImageVector, val color: Color) {
+    DOWNLOADS(R.string.shortcut_downloads, Icons.Outlined.Download, Color(0xFF3F7FD8)),
+    CAMERA(R.string.shortcut_camera, Icons.Outlined.PhotoCamera, Color(0xFFD9534F)),
+    PICTURES(R.string.shortcut_pictures, Icons.Outlined.Image, Color(0xFF2E9E5B)),
+    DOCUMENTS(R.string.shortcut_documents, Icons.Outlined.Description, Color(0xFF8A5CD1)),
+    MUSIC(R.string.shortcut_music, Icons.Outlined.MusicNote, Color(0xFFE08A1E)),
+    MOVIES(R.string.shortcut_movies, Icons.Outlined.Movie, Color(0xFFC2185B)),
+}
 
-private fun shortcuts(): List<Shortcut> {
+/**
+ * Quick access folders that exist, Downloads first. Downloads is always offered, since it is
+ * where most files arrive; on a phone without the folder it is made when tapped. Reads the disk.
+ */
+internal fun quickFolders(): List<Pair<QuickFolder, File>> {
     fun pub(type: String) = Environment.getExternalStoragePublicDirectory(type)
+    val download = pub(Environment.DIRECTORY_DOWNLOADS)
+    val downloads = if (download.isDirectory) download else File(download.parentFile, "Downloads").takeIf { it.isDirectory } ?: download
     val dcim = pub(Environment.DIRECTORY_DCIM)
     val camera = File(dcim, "Camera").takeIf { it.isDirectory } ?: dcim
-    return listOf(
-        Shortcut(R.string.shortcut_downloads, Icons.Outlined.Download, Color(0xFF3F7FD8), pub(Environment.DIRECTORY_DOWNLOADS)),
-        Shortcut(R.string.shortcut_camera, Icons.Outlined.PhotoCamera, Color(0xFFD9534F), camera),
-        Shortcut(R.string.shortcut_pictures, Icons.Outlined.Image, Color(0xFF2E9E5B), pub(Environment.DIRECTORY_PICTURES)),
-        Shortcut(R.string.shortcut_documents, Icons.Outlined.Description, Color(0xFF8A5CD1), pub(Environment.DIRECTORY_DOCUMENTS)),
-        Shortcut(R.string.shortcut_music, Icons.Outlined.MusicNote, Color(0xFFE08A1E), pub(Environment.DIRECTORY_MUSIC)),
-        Shortcut(R.string.shortcut_movies, Icons.Outlined.Movie, Color(0xFFC2185B), pub(Environment.DIRECTORY_MOVIES)),
-    ).filter { it.dir.isDirectory }
+    return listOf(QuickFolder.DOWNLOADS to downloads) + listOf(
+        QuickFolder.CAMERA to camera,
+        QuickFolder.PICTURES to pub(Environment.DIRECTORY_PICTURES),
+        QuickFolder.DOCUMENTS to pub(Environment.DIRECTORY_DOCUMENTS),
+        QuickFolder.MUSIC to pub(Environment.DIRECTORY_MUSIC),
+        QuickFolder.MOVIES to pub(Environment.DIRECTORY_MOVIES),
+    ).filter { it.second.isDirectory }
 }
 
 private sealed interface HomeDialog {
@@ -133,8 +145,8 @@ fun HomeScreen(
 ) {
     val context = LocalContext.current
     val operations = context.app.operations
-    var volumes by remember { mutableStateOf(StorageVolumes.list(context)) }
-    var places by remember { mutableStateOf(shortcuts()) }
+    val volumes by vm.volumes.collectAsStateWithLifecycle()
+    val places by vm.places.collectAsStateWithLifecycle()
     var about by remember { mutableStateOf(false) }
     var dialog by remember { mutableStateOf<HomeDialog?>(null) }
     val recent by vm.recent.collectAsStateWithLifecycle()
@@ -142,9 +154,9 @@ fun HomeScreen(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     LifecycleResumeEffect(Unit) {
-        // SD cards and USB drives come and go; refresh the list each time the screen shows.
-        volumes = StorageVolumes.list(context)
-        places = shortcuts()
+        // Refreshed in the background each time Home shows; the screen draws at once from what
+        // is already known.
+        vm.refreshPlaces()
         vm.refresh()
         onPauseOrDispose { }
     }
@@ -206,24 +218,28 @@ fun HomeScreen(
         ) {
             item { SectionTitle(stringResource(R.string.section_storage)) }
             items(volumes, key = { it.root.path }) { v -> VolumeCard(v) { onOpenFolder(v.root) } }
-            if (recent.isNotEmpty()) {
-                item { SectionTitle(stringResource(R.string.section_recent)) }
-                item { RecentFilesRow(recent, onOpen = ::open, onAction = ::act) }
-            }
+            // Quick access before recent files, so the folders people open most are on the first screen.
             if (places.isNotEmpty()) {
                 item { SectionTitle(stringResource(R.string.section_quick)) }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         places.chunked(3).forEach { row ->
                             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                row.forEach { s ->
-                                    ShortcutTile(s, Modifier.weight(1f)) { onOpenFolder(s.dir) }
+                                row.forEach { (place, dir) ->
+                                    ShortcutTile(place, Modifier.weight(1f)) {
+                                        if (!dir.isDirectory) dir.mkdirs()
+                                        onOpenFolder(dir)
+                                    }
                                 }
                                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                             }
                         }
                     }
                 }
+            }
+            if (recent.isNotEmpty()) {
+                item { SectionTitle(stringResource(R.string.section_recent)) }
+                item { RecentFilesRow(recent, onOpen = ::open, onAction = ::act) }
             }
             if (!settings.privacyNoteHidden) {
                 item(key = "privacy_note") {
@@ -370,7 +386,7 @@ private fun VolumeCard(volume: Volume, onClick: () -> Unit) {
 }
 
 @Composable
-private fun ShortcutTile(shortcut: Shortcut, modifier: Modifier, onClick: () -> Unit) {
+private fun ShortcutTile(shortcut: QuickFolder, modifier: Modifier, onClick: () -> Unit) {
     val label = stringResource(shortcut.label)
     Column(
         modifier

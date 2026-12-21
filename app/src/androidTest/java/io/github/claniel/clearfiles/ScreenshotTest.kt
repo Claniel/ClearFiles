@@ -3,6 +3,8 @@ package io.github.claniel.clearfiles
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -69,11 +71,12 @@ class ScreenshotTest {
         enterDemoMode()
         rule.runOnUiThread { app.operations.notifyChanged() }
 
-        rule.waitForTag("home")
-        rule.waitForTag("recent:IMG_20261220_193045.jpg", timeoutMs = 20_000)
+        rule.waitForRecent("recent:IMG_20261220_193045.jpg")
+        rule.onNode(hasTestTag("home")).performScrollToIndex(0)
         shot("01-home", settle = 3000)
 
         // Long press on a recent photo: the usual actions, plus "Show in folder".
+        rule.waitForRecent("recent:IMG_20261220_193045.jpg")
         rule.onNodeWithTag("recent:IMG_20261220_193045.jpg").performTouchInput { longClick() }
         rule.waitForTag("action_show_in_folder")
         shot("12-recent-menu")

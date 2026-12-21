@@ -25,6 +25,11 @@ class MainActivity : ComponentActivity() {
         handle(intent)
     }
 
+    override fun onStop() {
+        super.onStop()
+        if (!isChangingConfigurations) app.stops++
+    }
+
     private fun handle(intent: Intent?) {
         if (intent?.action == ACTION_SHOW_PLAYER) app.openPlayer.value = System.nanoTime()
     }

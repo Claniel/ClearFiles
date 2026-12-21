@@ -31,7 +31,7 @@ There is no analytics library, no crash reporter and no "phone home" of any kind
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/01-home.png" width="200" alt="Home with the phone storage, an SD card, recent files and quick access"></td>
+    <td><img src="docs/screenshots/01-home.png" width="200" alt="Home with the phone storage, an SD card, quick access and recent files"></td>
     <td><img src="docs/screenshots/03-photos-grid.png" width="200" alt="Camera folder in grid view with photo thumbnails"></td>
     <td><img src="docs/screenshots/04-photo-viewer.png" width="200" alt="Photo viewer"></td>
     <td><img src="docs/screenshots/07-pdf-viewer.png" width="200" alt="Built in PDF viewer"></td>
@@ -69,8 +69,9 @@ These are real screenshots of the app, taken automatically by the [Emulator work
 **Browse**
 - Internal storage, SD cards and USB drives, each with a used and free space bar
 - Recent files on the home screen: the newest photos, videos, music, documents and downloads from the last week. Tap to open, long press for the usual actions or "Show in folder"
-- Quick access to Downloads, Camera, Pictures, Documents, Music and Movies
+- Quick access to Downloads, Camera, Pictures, Documents, Music and Movies, right under the storage cards. Downloads is always there
 - Breadcrumbs to jump to any parent folder; back always returns to where you came from (Home after a shortcut)
+- Going back is instant: the screen you return to is already there, scrolled where you left it, while the one you leave fades away. On Android 14 and newer the back gesture shows where you are going while your thumb moves
 - List or grid view, with photo and video thumbnails
 - Sort by name, date, size or type; folders first; show or hide hidden files
 - Pull to refresh, and your view settings are remembered
@@ -171,6 +172,8 @@ With a phone or emulator connected:
 ```
 
 The debug build installs next to the release build (it is called `io.github.claniel.clearfiles.debug`).
+
+The [Smoothness workflow](.github/workflows/smoothness.yml) checks that going back stays smooth. On Android 8 and 15 emulators with animations on, it goes back from a photo, a video, a document, a subfolder and a folder (and with the back gesture), once with the build before a change and once with the build after it. It compares the frame timings Android records for the app and keeps a short screen recording of every case. `scripts/smoothness.py` does the same with a phone connected.
 
 ### How it is put together
 

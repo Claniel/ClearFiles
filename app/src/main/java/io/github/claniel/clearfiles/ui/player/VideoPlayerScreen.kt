@@ -83,6 +83,7 @@ import io.github.claniel.clearfiles.media.playOrPause
 import io.github.claniel.clearfiles.data.FileOpener
 import io.github.claniel.clearfiles.media.MediaFiles
 import io.github.claniel.clearfiles.media.PlaybackPositions
+import io.github.claniel.clearfiles.ui.viewer.ScreenWindowSettings
 import kotlinx.coroutines.delay
 import java.io.File
 
@@ -200,17 +201,27 @@ fun VideoPlayerScreen(onBack: () -> Unit, vm: VideoPlayerViewModel = viewModel()
         onDispose { view.keepScreenOn = false }
     }
 
-    // Full screen: the status and navigation bars come back with a swipe from the edge.
-    DisposableEffect(Unit) {
-        val window = activity?.window
-        val insets = window?.let { WindowCompat.getInsetsController(it, view) }
-        insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        insets?.hide(WindowInsetsCompat.Type.systemBars())
-        onDispose {
-            insets?.show(WindowInsetsCompat.Type.systemBars())
+    // Full screen: the status and navigation bars come back with a swipe from the edge. They hide
+    // once the player is fully on screen and come back the moment it starts to close, so the
+    // folder underneath never shifts while it is visible.
+    ScreenWindowSettings(
+        rightAway = false,
+        apply = {
+            val insets = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
+            insets?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            insets?.hide(WindowInsetsCompat.Type.systemBars())
+            // Stopped below when something of ours covered the player: get ready again.
+            if (player.playbackState == Player.STATE_IDLE && player.playerError == null) player.prepare()
+        },
+        restore = {
+            activity?.window?.let { WindowCompat.getInsetsController(it, view) }?.show(WindowInsetsCompat.Type.systemBars())
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-        }
-    }
+            // Let go of the video decoder now, in the background, while the screen fades out.
+            // Releasing a busy player waits for it, which held up the end of the animation.
+            vm.saveProgress()
+            player.stop()
+        },
+    )
 
     // Follows the phone's position (landscape for wide videos) unless the user locks it.
     LaunchedEffect(rotationLocked) {
