@@ -181,9 +181,9 @@ class BrowserViewModel(application: Application, private val handle: SavedStateH
 
     fun setViewMode(mode: ViewMode) = store.update { it.copy(mode = mode) }
 
+    /** Names and types start A to Z; dates and sizes start with the newest and largest. */
     fun setSortField(field: SortField) = store.update {
-        // Picking the same field again flips the order, like tapping a column header.
-        if (it.sort.field == field) it.copy(sort = it.sort.copy(ascending = !it.sort.ascending))
+        if (it.sort.field == field) it
         else it.copy(sort = it.sort.copy(field = field, ascending = field == SortField.NAME || field == SortField.TYPE))
     }
 

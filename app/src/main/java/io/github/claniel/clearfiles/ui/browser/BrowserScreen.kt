@@ -428,7 +428,12 @@ private fun BrowserTopBar(
                         )
                     }
                     HorizontalDivider()
-                    MenuCheck(stringResource(R.string.sort_descending), settings.sort.ascending.not()) {
+                    val reverseLabel = when (settings.sort.field) {
+                        SortField.NAME, SortField.TYPE -> R.string.sort_z_to_a
+                        SortField.DATE -> R.string.sort_newest_first
+                        SortField.SIZE -> R.string.sort_largest_first
+                    }
+                    MenuCheck(stringResource(reverseLabel), settings.sort.ascending.not()) {
                         vm.setAscending(!settings.sort.ascending)
                     }
                     MenuCheck(stringResource(R.string.folders_first), settings.sort.foldersFirst) {
