@@ -93,6 +93,8 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    // The XML pull parser Android has built in, for reading documents in plain JVM tests.
+    testImplementation(libs.kxml2)
 
     androidTestImplementation(platform(libs.compose.bom))
     androidTestImplementation(libs.compose.ui.test.junit4)
