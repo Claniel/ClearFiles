@@ -4,7 +4,7 @@
 
 - Going back is quick and smooth everywhere: from a photo, a video, a document or a folder. The screen you return to is there at once, scrolled where you left it, while the one you leave fades away in a moment. Before, both screens faded into each other for most of a second, which looked like lag.
 - With the back gesture on Android 14 and newer, the screen follows your thumb and shows where back goes. Let go to go back, or move back to stay.
-- Closing a photo or a video no longer makes the folder jump or flicker at the end: the status bar and screen rotation switch back as soon as you go back.
+- Closing a photo or a video no longer makes the folder jump or flicker at the end: the status bar and screen rotation switch back as soon as you go back, and the video picture no longer stays on screen while the player closes.
 - Thumbnails no longer blink when a folder comes back on screen, and Home no longer reads the storage while it draws.
 - Quick access now comes right after the storage cards, with Downloads first. Downloads is always there, even on a phone that has no Downloads folder yet.
 
