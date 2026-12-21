@@ -31,7 +31,7 @@ There is no analytics library, no crash reporter and no "phone home" of any kind
 
 <table>
   <tr>
-    <td><img src="docs/screenshots/01-home.png" width="200" alt="Home with storage, recent files and quick access"></td>
+    <td><img src="docs/screenshots/01-home.png" width="200" alt="Home with the phone storage, an SD card, recent files and quick access"></td>
     <td><img src="docs/screenshots/03-photos-grid.png" width="200" alt="Camera folder in grid view with photo thumbnails"></td>
     <td><img src="docs/screenshots/04-photo-viewer.png" width="200" alt="Photo viewer"></td>
     <td><img src="docs/screenshots/07-pdf-viewer.png" width="200" alt="Built in PDF viewer"></td>
